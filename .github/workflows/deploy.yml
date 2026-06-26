@@ -1,0 +1,97 @@
+# ============================================================
+# Pipeline CD — Déploiement Clinique N Frontend
+# Déploie sur staging (develop) et production (main)
+# ============================================================
+
+name: Déploiement
+
+on:
+  push:
+    branches:
+      - main      # → Production
+      - develop   # → Staging
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository_owner }}/clinique-n
+
+jobs:
+  # ---- Construction et publication des images Docker ----
+  publier-images:
+    name: Publier images Docker (${{ matrix.application }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        application: [admin, medecin, public]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Se connecter au registry GitHub
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extraire les métadonnées Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-${{ matrix.application }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Construire et pousser l'image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: apps/${{ matrix.application }}/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ---- Déploiement Staging (branche develop) ----
+  deployer-staging:
+    name: Déployer sur Staging
+    runs-on: ubuntu-latest
+    needs: [publier-images]
+    if: github.ref == 'refs/heads/develop'
+    environment:
+      name: staging
+      url: https://staging.clinique-n.com
+    steps:
+      - name: Déclencher le déploiement staging
+        run: |
+          echo "🚀 Déploiement sur staging.clinique-n.com"
+          echo "Images déployées :"
+          echo "  - admin   : ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-admin:develop"
+          echo "  - medecin : ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-medecin:develop"
+          echo "  - public  : ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-public:develop"
+          # TODO: Ajouter l'appel webhook vers votre serveur de déploiement
+
+  # ---- Déploiement Production (branche main) ----
+  deployer-production:
+    name: Déployer en Production
+    runs-on: ubuntu-latest
+    needs: [publier-images]
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: production
+      url: https://clinique-n.com
+    steps:
+      - name: Déclencher le déploiement production
+        run: |
+          echo "🏭 Déploiement en production clinique-n.com"
+          echo "Images déployées :"
+          echo "  - admin   : ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-admin:latest"
+          echo "  - medecin : ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-medecin:latest"
+          echo "  - public  : ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-public:latest"
+          # TODO: Ajouter l'appel webhook vers votre serveur de déploiement

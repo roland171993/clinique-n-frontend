@@ -1,0 +1,129 @@
+# ============================================================
+# Pipeline CI — Clinique N Frontend Monorepo
+# Lint + TypeCheck + Tests + Build sur chaque PR
+# ============================================================
+
+name: Intégration Continue
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+
+jobs:
+  # ---- Vérification de la qualité du code ----
+  verification:
+    name: Vérification (Lint + TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier le formatage (Prettier)
+        run: npm run format:check
+
+      - name: Analyser le code (ESLint)
+        run: npm run lint
+
+      - name: Vérifier les types TypeScript
+        run: npm run type-check
+
+  # ---- Construction des applications ----
+  construction:
+    name: Construction (${{ matrix.application }})
+    runs-on: ubuntu-latest
+    needs: [verification]
+    strategy:
+      matrix:
+        application: [admin, medecin, public]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Construire l'application ${{ matrix.application }}
+        run: npm run build --workspace=apps/${{ matrix.application }}
+        env:
+          NEXT_PUBLIC_URL_API: http://localhost:8000/api
+          NEXT_PUBLIC_VERSION_API: v1
+          AUTH_SECRET: secret-ci-test-32-caracteres-min
+
+      - name: Archiver les artefacts de build
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: build-${{ matrix.application }}
+          path: apps/${{ matrix.application }}/.next
+          retention-days: 7
+
+  # ---- Tests ----
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    needs: [verification]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Exécuter les tests
+        run: npm run test
+
+      - name: Publier le rapport de couverture
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  # ---- Résumé CI ----
+  bilan-ci:
+    name: Bilan CI
+    runs-on: ubuntu-latest
+    needs: [verification, construction, tests]
+    if: always()
+    steps:
+      - name: Vérifier le statut global
+        run: |
+          echo "✅ Vérification : ${{ needs.verification.result }}"
+          echo "🏗️  Construction : ${{ needs.construction.result }}"
+          echo "🧪 Tests        : ${{ needs.tests.result }}"
+          if [[ "${{ needs.verification.result }}" != "success" || "${{ needs.construction.result }}" != "success" ]]; then
+            echo "❌ Pipeline échoué"
+            exit 1
+          fi
+          echo "✅ Pipeline réussi"
