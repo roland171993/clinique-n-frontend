@@ -8,5 +8,5 @@
   "exports": { ".": "./src/index.ts" },
   "scripts": { "type-check": "tsc --noEmit" },
   "dependencies": { "@clinique-n/types": "workspace:*" },
-  "devDependencies": { "typescript": "^5.4.5" }
+  "devDependencies": { "typescript": "5.4.5" }
 }

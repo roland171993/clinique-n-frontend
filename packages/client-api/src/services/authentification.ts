@@ -4,11 +4,33 @@ import type { DonneesConnexion, JetonsAuthentification, ProfilUtilisateur } from
 interface DonneesInscription {
   email: string; mot_de_passe: string; nom: string; prenom: string; telephone?: string;
 }
-interface ReponseConnexion { utilisateur: ProfilUtilisateur; jetons: JetonsAuthentification; }
+
+/** Réponse de l'API backend Python lors de la connexion */
+interface ReponseConnexion {
+  access_token: string;
+  refresh_token: string;
+  type_jeton: string;
+  user: {
+    id: number;
+    nom: string;
+    courriel: string;
+    nom_utilisateur: string | null;
+    telephone: string | null;
+    est_actif: boolean;
+    courriel_verifie_le: string | null;
+    totp_actif: boolean;
+    roles: string[];
+    created_at: string;
+  };
+}
 
 export function creerServiceAuthentification(client: ClientApi) {
   return {
-    connecter: (donnees: DonneesConnexion) => client.creer<ReponseConnexion>('/auth/connexion', donnees),
+    connecter: (donnees: DonneesConnexion) => client.creer<ReponseConnexion>('/auth/connexion', {
+      courriel: donnees.email,
+      mot_de_passe: donnees.mot_de_passe,
+      code_2fa: donnees.code_2fa,
+    }),
     inscrire: (donnees: DonneesInscription) => client.creer<ReponseConnexion>('/auth/inscription', donnees),
     deconnecter: () => client.creer<void>('/auth/deconnexion', {}),
     rafraichirJeton: (jeton: string) => client.creer<JetonsAuthentification>('/auth/rafraichir', { jeton_rafraichissement: jeton }),

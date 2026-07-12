@@ -53,7 +53,8 @@ const clientApiAuth = creerClientApi({
 const serviceAuth = creerServiceAuthentification(clientApiAuth);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  secret: process.env.AUTH_SECRET,
+  secret: process.env.AUTH_SECRET!,
+  trustHost: true,
   session: { strategy: 'jwt', maxAge: 7 * 24 * 60 * 60 },
 
   pages: {
@@ -71,7 +72,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         code2fa: { label: 'Code 2FA', type: 'text' },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.motDePasse) return null;
+        if (!credentials?.email || !credentials?.motDePasse) {
+          console.log('[AUTH-ADMIN-SERVER] Identifiants manquants', {
+            date: new Date().toISOString(),
+            hasEmail: !!credentials?.email,
+            hasPassword: !!credentials?.motDePasse,
+          });
+          return null;
+        }
+
+        const dateDebut = new Date().toISOString();
+        console.log('[AUTH-ADMIN-SERVER] Tentative authorize', {
+          date: dateDebut,
+          email: credentials.email,
+          hasPassword: !!credentials.motDePasse,
+        });
 
         try {
           const reponse = await serviceAuth.connecter({
@@ -80,21 +95,81 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             code_2fa: credentials.code2fa as string | undefined,
           });
 
-          // Seul le rôle admin peut accéder à cette app
-          if (reponse.utilisateur.role !== 'admin') {
-            throw new Error('ACCES_REFUSE_ROLE_INSUFFISANT');
+          const dateFin = new Date().toISOString();
+          console.log('[AUTH-ADMIN-SERVER] Réponse API reçue', {
+            dateDebut,
+            dateFin,
+            duree: `${Date.parse(dateFin) - Date.parse(dateDebut)}ms`,
+            success: true,
+            utilisateur: reponse.user,
+          });
+
+          // Extraire nom et prénom du champ "nom" complet
+          const nomComplet = reponse.user.nom.split(' ');
+          const prenom = nomComplet[0] || '';
+          const nom = nomComplet.slice(1).join(' ') || nomComplet[0] || '';
+
+          // Déterminer le rôle (utiliser le premier rôle du tableau ou déduire du email)
+          let role: RoleUtilisateur = 'patient';
+          if (reponse.user.roles && reponse.user.roles.length > 0) {
+            role = reponse.user.roles[0] as RoleUtilisateur;
+          } else if (reponse.user.courriel.includes('admin')) {
+            role = 'admin';
+          } else if (reponse.user.courriel.includes('medecin')) {
+            role = 'medecin';
+          } else if (reponse.user.courriel.includes('clinique')) {
+            role = 'clinique';
           }
 
-          return {
-            id: String(reponse.utilisateur.id),
-            email: reponse.utilisateur.email,
-            nom: reponse.utilisateur.nom,
-            prenom: reponse.utilisateur.prenom,
-            role: reponse.utilisateur.role,
-            jetonAcces: reponse.jetons.jeton_acces,
-            jetonRafraichissement: reponse.jetons.jeton_rafraichissement,
+          console.log('[AUTH-ADMIN-SERVER] Mapping utilisateur', {
+            date: dateFin,
+            role,
+            nom,
+            prenom,
+            email: reponse.user.courriel,
+            nomComplet: reponse.user.nom,
+          });
+
+          // Seul le rôle admin peut accéder à cette app
+          if (role !== 'admin') {
+            console.warn('[AUTH-ADMIN-SERVER] Accès refusé - rôle insuffisant', {
+              date: dateFin,
+              role,
+              required: 'admin',
+            });
+            return null; // ← Changé: retourner null au lieu de throw Error
+          }
+
+          console.log('[AUTH-ADMIN-SERVER] Authentification réussie', {
+            date: dateFin,
+            userId: reponse.user.id,
+          });
+
+          const userObject = {
+            id: String(reponse.user.id),
+            email: reponse.user.courriel,
+            nom,
+            prenom,
+            role,
+            jetonAcces: reponse.access_token,
+            jetonRafraichissement: reponse.refresh_token,
           };
-        } catch {
+
+          console.log('[AUTH-ADMIN-SERVER] User object créé', {
+            date: dateFin,
+            userObject,
+          });
+
+          return userObject;
+        } catch (error) {
+          const dateErreur = new Date().toISOString();
+          console.error('[AUTH-ADMIN-SERVER] Erreur authorize', {
+            date: dateErreur,
+            error: error instanceof Error ? error.message : 'Erreur inconnue',
+            stack: error instanceof Error ? error.stack : undefined,
+            errorType: typeof error,
+            errorDetails: error,
+          });
           return null;
         }
       },

@@ -1,11 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { signIn } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import { Bouton, ChampSaisie, Alerte } from '@clinique-n/ui';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
 /** Formulaire de connexion administrateur */
 export default function FormulaireConnexion() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [afficherMotDePasse, setAfficherMotDePasse] = useState(false);
@@ -17,12 +20,62 @@ export default function FormulaireConnexion() {
     setChargementEnCours(true);
     setMessageErreur(null);
 
+    const dateDebut = new Date().toISOString();
+    const payload = { email, motDePasse: '***hidden***' };
+    
+    console.log('[CONNEXION] Tentative de connexion', {
+      date: dateDebut,
+      payload,
+      provider: 'credentials',
+    });
+
     try {
-      // TODO: Intégrer next-auth signIn au Sprint 1
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      // signIn('credentials', { email, password: motDePasse, redirectTo: '/tableau-de-bord' })
-    } catch {
-      setMessageErreur('Email ou mot de passe incorrect. Veuillez réessayer.');
+      const resultat = await signIn('credentials', {
+        email,
+        motDePasse,
+        redirect: false,
+      });
+
+      const dateFin = new Date().toISOString();
+      
+      console.log('[CONNEXION] Réponse reçue', {
+        dateDebut,
+        dateFin,
+        duree: `${Date.parse(dateFin) - Date.parse(dateDebut)}ms`,
+        resultat: {
+          ok: resultat?.ok,
+          status: resultat?.status,
+          error: resultat?.error,
+          url: resultat?.url,
+        },
+      });
+
+      if (resultat?.error) {
+        console.error('[CONNEXION] Erreur d\'authentification', {
+          date: dateFin,
+          error: resultat.error,
+          status: resultat.status,
+        });
+        setMessageErreur('Email ou mot de passe incorrect. Veuillez réessayer.');
+        return;
+      }
+
+      if (resultat?.ok) {
+        console.log('[CONNEXION] Connexion réussie, redirection...', {
+          date: dateFin,
+          destination: '/tableau-de-bord',
+        });
+        router.push('/tableau-de-bord');
+        router.refresh();
+      }
+    } catch (error) {
+      const dateErreur = new Date().toISOString();
+      console.error('[CONNEXION] Exception capturée', {
+        date: dateErreur,
+        error: error instanceof Error ? error.message : 'Erreur inconnue',
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      setMessageErreur('Une erreur est survenue. Veuillez réessayer.');
     } finally {
       setChargementEnCours(false);
     }
@@ -101,7 +154,20 @@ export default function FormulaireConnexion() {
         type="button"
         variante="contour"
         className="w-full"
-        onClick={() => {/* TODO: signIn('google') */}}
+        onClick={async () => {
+          console.log('[CONNEXION] Tentative connexion Google', {
+            date: new Date().toISOString(),
+            provider: 'google',
+          });
+          try {
+            await signIn('google', { callbackUrl: '/tableau-de-bord' });
+          } catch (error) {
+            console.error('[CONNEXION] Erreur Google OAuth', {
+              date: new Date().toISOString(),
+              error: error instanceof Error ? error.message : 'Erreur inconnue',
+            });
+          }
+        }}
       >
         🔵 Google
       </Bouton>

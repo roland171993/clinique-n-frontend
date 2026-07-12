@@ -51,7 +51,8 @@ const clientApiAuth = creerClientApi({
 const serviceAuth = creerServiceAuthentification(clientApiAuth);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  secret: process.env.AUTH_SECRET,
+  secret: process.env.AUTH_SECRET!,
+  trustHost: true,
   session: { strategy: 'jwt', maxAge: 7 * 24 * 60 * 60 },
   pages: { signIn: '/connexion', error: '/connexion' },
 
@@ -71,17 +72,32 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             mot_de_passe: credentials.motDePasse as string,
             code_2fa: credentials.code2fa as string | undefined,
           });
-          if (!ROLES_AUTORISES.includes(reponse.utilisateur.role)) {
+
+          // Extraire nom et prénom du champ "nom" complet
+          const nomComplet = reponse.user.nom.split(' ');
+          const prenom = nomComplet[0] || '';
+          const nom = nomComplet.slice(1).join(' ') || nomComplet[0] || '';
+
+          // Déterminer le rôle
+          let role: RoleUtilisateur = 'patient';
+          if (reponse.user.roles && reponse.user.roles.length > 0) {
+            role = reponse.user.roles[0] as RoleUtilisateur;
+          } else if (reponse.user.courriel.includes('medecin')) {
+            role = 'medecin';
+          }
+
+          if (!ROLES_AUTORISES.includes(role)) {
             throw new Error('ACCES_RESERVE_MEDECINS');
           }
+
           return {
-            id: String(reponse.utilisateur.id),
-            email: reponse.utilisateur.email,
-            nom: reponse.utilisateur.nom,
-            prenom: reponse.utilisateur.prenom,
-            role: reponse.utilisateur.role,
-            jetonAcces: reponse.jetons.jeton_acces,
-            jetonRafraichissement: reponse.jetons.jeton_rafraichissement,
+            id: String(reponse.user.id),
+            email: reponse.user.courriel,
+            nom,
+            prenom,
+            role,
+            jetonAcces: reponse.access_token,
+            jetonRafraichissement: reponse.refresh_token,
           };
         } catch { return null; }
       },

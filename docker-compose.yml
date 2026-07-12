@@ -86,7 +86,7 @@ services:
   # Ce service est défini ici pour la connectivité réseau uniquement
   # Son docker-compose.yml complet est dans ../python-api/
   python-api:
-    image: clinique-n-python-api:latest
+    image: clinique-n-python-api:1.0.0
     container_name: clinique-n-python-api
     ports:
       - "8000:8000"
