@@ -154,6 +154,14 @@ export function creerServiceProduits(client: ClientApi) {
       client.obtenir<CategorieProduit[]>('/categories-produits'),
 
     // ── Admin ──────────────────────────────────────────────────────────────
+    // GET /admin/produits (distinct de GET /produits public) : inclut les
+    // produits désactivés, sinon ils deviennent invisibles/impossibles à
+    // réactiver une fois basculés inactifs depuis l'admin.
+    listerProduitsAdmin: (p: ParametresListeProduits) =>
+      client.obtenir<ReponsePagee<ProduitListe>>(
+        '/admin/produits',
+        p as Record<string, string | number | boolean | undefined | null>,
+      ),
     creerProduitAdmin: (corps: CorpsCreationProduit) =>
       client.creer<ProduitDetail>('/admin/produits', corps),
     mettreAJourProduitAdmin: (id: number, corps: CorpsMiseAJourProduit) =>

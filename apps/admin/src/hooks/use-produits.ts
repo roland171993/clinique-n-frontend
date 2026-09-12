@@ -30,7 +30,7 @@ export function useListeProduits(parametres: ParametresListeProduits) {
 
   return useQuery({
     queryKey: CLES_CACHE_PRODUITS.liste(parametres),
-    queryFn: () => serviceProduits.listerProduits(parametres),
+    queryFn: () => serviceProduits.listerProduitsAdmin(parametres),
     staleTime: 1000 * 60 * 2,
   });
 }
