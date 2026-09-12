@@ -10,22 +10,22 @@ import { Calendar, XCircle } from 'lucide-react';
 import type { RendezVous, StatutRendezVous } from '@clinique-n/types';
 
 const libellesStatuts: Record<StatutRendezVous, string> = {
-  en_attente: 'En attente',
-  confirme:   'Confirmé',
-  termine:    'Terminé',
-  annule:     'Annulé',
-  absent:     'Absent',
+  pending:   'En attente',
+  confirmed: 'Confirmé',
+  completed: 'Terminé',
+  cancelled: 'Annulé',
+  no_show:   'Absent',
 };
 
 const variantesStatuts: Record<
   StatutRendezVous,
   'defaut' | 'succes' | 'secondaire' | 'destructif' | 'avertissement'
 > = {
-  en_attente: 'avertissement',
-  confirme:   'succes',
-  termine:    'secondaire',
-  annule:     'destructif',
-  absent:     'destructif',
+  pending:   'avertissement',
+  confirmed: 'succes',
+  completed: 'secondaire',
+  cancelled: 'destructif',
+  no_show:   'destructif',
 };
 
 export function ListeRendezVous() {
@@ -75,7 +75,7 @@ export function ListeRendezVous() {
         <Tableau>
           <EnTeteTableau>
             <RangeeTableau>
-              {['Date & Heure', 'Patient', 'Médecin', 'Service', 'Montant', 'Statut', 'Actions'].map((col) => (
+              {['Date & Heure', 'Patient', 'Médecin', 'Référence', 'Montant', 'Statut', 'Actions'].map((col) => (
                 <th
                   key={col}
                   className="h-10 px-4 text-left align-middle text-xs font-semibold text-muted-foreground uppercase tracking-wider"
@@ -86,30 +86,31 @@ export function ListeRendezVous() {
             </RangeeTableau>
           </EnTeteTableau>
           <tbody>
-            {data?.donnees.length === 0 ? (
+            {data?.data.length === 0 ? (
               <RangeeTableau>
                 <CelluleTableau colSpan={7} className="text-center py-12 text-muted-foreground">
                   Aucun rendez-vous
                 </CelluleTableau>
               </RangeeTableau>
             ) : (
-              data?.donnees.map((rdv: RendezVous) => (
+              data?.data.map((rdv: RendezVous) => (
                 <RangeeTableau key={rdv.id}>
                   <CelluleTableau className="text-sm font-medium">
-                    {new Date(rdv.date_debut).toLocaleDateString('fr-FR')}
+                    {new Date(rdv.programme_le).toLocaleDateString('fr-FR')}
                     <br />
                     <span className="text-xs text-muted-foreground">
-                      {new Date(rdv.date_debut).toLocaleTimeString('fr-FR', {
+                      {new Date(rdv.programme_le).toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
                     </span>
                   </CelluleTableau>
-                  <CelluleTableau className="text-sm">Patient #{rdv.patient_id}</CelluleTableau>
-                  <CelluleTableau className="text-sm">Dr. #{rdv.medecin_id}</CelluleTableau>
-                  <CelluleTableau className="text-sm">Service #{rdv.service_id}</CelluleTableau>
+                  {/* TODO: le backend ne renvoie pas de nom dénormalisé — afficher les ids en attendant un fetch séparé. */}
+                  <CelluleTableau className="text-sm">Patient #{rdv.id_patient}</CelluleTableau>
+                  <CelluleTableau className="text-sm">Dr. #{rdv.id_medecin}</CelluleTableau>
+                  <CelluleTableau className="text-sm">{rdv.reference}</CelluleTableau>
                   <CelluleTableau className="text-sm font-medium">
-                    {rdv.montant_total.toLocaleString('fr-FR')} {rdv.devise}
+                    {Number(rdv.montant).toLocaleString('fr-FR')} XAF
                   </CelluleTableau>
                   <CelluleTableau>
                     <Badge variante={variantesStatuts[rdv.statut]}>
@@ -117,7 +118,7 @@ export function ListeRendezVous() {
                     </Badge>
                   </CelluleTableau>
                   <CelluleTableau>
-                    {rdv.statut !== 'annule' && rdv.statut !== 'termine' && (
+                    {rdv.statut !== 'cancelled' && rdv.statut !== 'completed' && (
                       <Bouton
                         variante="fantome"
                         taille="icone"
@@ -136,9 +137,9 @@ export function ListeRendezVous() {
         </Tableau>
       </div>
 
-      {data && data.nombre_pages > 1 && (
+      {data && data.total_pages > 1 && (
         <div className="flex justify-center">
-          <Pagination pageActuelle={page} nombrePages={data.nombre_pages} onChangerPage={setPage} />
+          <Pagination pageActuelle={page} nombrePages={data.total_pages} onChangerPage={setPage} />
         </div>
       )}
     </div>

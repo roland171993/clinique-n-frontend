@@ -21,12 +21,10 @@ export function useAgendaDuJour(date: string) {
   return useQuery({
     queryKey: CLES_CACHE_AGENDA.parDate(date),
     queryFn: () =>
-      serviceRendezVous.listerRendezVous({
+      serviceRendezVous.listerRendezVousMedecin({
         date_debut: date,
         date_fin: date,
-        taille_page: 50,
-        ordre: 'asc',
-        tri: 'date_debut',
+        per_page: 50,
       }),
     staleTime: 1000 * 60 * 2, // Rafraîchir toutes les 2 minutes
   });

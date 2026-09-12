@@ -1,13 +1,20 @@
 import type { ClientApi } from '../client';
-import type { Facture, ReponsePagee, ParametresPagination } from '@clinique-n/types';
+import type { Facture, ReponsePagee } from '@clinique-n/types';
+
+/** Paramètres de pagination réels attendus par le backend Python (page / per_page). */
+interface ParametresPaginationFactures {
+  page?: number;
+  per_page?: number;
+}
 
 export function creerServiceFactures(client: ClientApi) {
   return {
-    obtenirMesFactures: (p: ParametresPagination) =>
-      client.obtenir<ReponsePagee<Facture>>('/factures/moi', p),
+    // Backend réel : GET /mes-factures (pas /factures/moi).
+    obtenirMesFactures: (p: ParametresPaginationFactures) =>
+      client.obtenir<ReponsePagee<Facture>>('/mes-factures', p),
     obtenirFacture: (id: number) => client.obtenir<Facture>(`/factures/${id}`),
-    obtenirUrlPdfFacture: (id: number) => client.obtenir<{ url: string }>(`/factures/${id}/pdf`),
-    listerFactures: (p: ParametresPagination & { statut?: string }) =>
-      client.obtenir<ReponsePagee<Facture>>('/factures', p),
+    // Vue admin, tous établissements — pas de route /factures accessible au patient.
+    listerFactures: (p: ParametresPaginationFactures & { statut?: string }) =>
+      client.obtenir<ReponsePagee<Facture>>('/admin/facturation', p),
   };
 }

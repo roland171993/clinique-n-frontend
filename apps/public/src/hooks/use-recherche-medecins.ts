@@ -6,24 +6,17 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { creerServiceMedecins } from '@clinique-n/client-api';
+import type { ParametresListeMedecins } from '@clinique-n/client-api';
 import { creerClientApiPatient } from '@/lib/api';
-import type { ParametresPagination } from '@clinique-n/types';
 
-/** Hook pour rechercher des médecins via Meilisearch (typo-tolérant) */
-export function useRechercheMedecins(
-  parametres: ParametresPagination & {
-    specialite?: string;
-    ville?: string;
-    clinique_id?: number;
-  },
-) {
+/** Hook pour rechercher des médecins (GET /medecins — filtres réels du backend) */
+export function useRechercheMedecins(parametres: ParametresListeMedecins) {
   const serviceMedecins = creerServiceMedecins(creerClientApiPatient());
 
   return useQuery({
     queryKey: ['medecins', 'recherche', parametres],
-    queryFn: () => serviceMedecins.rechercherMedecins(parametres),
+    queryFn: () => serviceMedecins.listerMedecins(parametres),
     staleTime: 1000 * 60 * 10,
-    enabled: true,
   });
 }
 

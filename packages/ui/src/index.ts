@@ -5,7 +5,9 @@ export { Badge, type PropsBadge } from './composants/badge';
 export { ChampSaisie } from './composants/champ-saisie';
 export { Chargement } from './composants/chargement';
 export { Tableau, EnTeteTableau, RangeeTableau, CelluleTableau, PiedTableau } from './composants/tableau';
-export { Dialogue, DialogueTitre, DialogueDescription, DialoguePied } from './composants/dialogue';
+export {
+  Dialogue, DialogueDeclencheur, DialogueContenu, DialogueTitre, DialogueDescription, DialoguePied,
+} from './composants/dialogue';
 export { Alerte, type PropsAlerte } from './composants/alerte';
 export { StatistiqueCarte } from './composants/statistique-carte';
 export { Pagination } from './composants/pagination';

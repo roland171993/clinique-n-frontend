@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ListeConsultationsPatient } from '@/composants/mon-compte/liste-consultations-patient';
 
 export const metadata: Metadata = { title: 'Mes Consultations | Clinique N' };
 
@@ -16,9 +17,7 @@ export default function PageMesConsultations() {
           <p className="text-xs text-muted-foreground">Seuls vous et votre médecin avez accès à vos données médicales</p>
         </div>
       </div>
-      <div className="rounded-2xl border bg-card p-6 text-center text-muted-foreground h-48 flex items-center justify-center">
-        📋 Historique des consultations + ordonnances téléchargeables (Sprint 3)
-      </div>
+      <ListeConsultationsPatient />
     </div>
   );
 }

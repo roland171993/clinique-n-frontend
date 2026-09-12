@@ -91,18 +91,31 @@ export function creerClientApi(config: ConfigurationClientApi) {
       return undefined as T;
     }
 
-    const donnees = await reponse.json() as ReponseApi<T>;
+    const donnees = await reponse.json() as ReponseApi<T> | T;
 
     if (!reponse.ok) {
+      const enveloppeErreur = donnees as ReponseApi<T>;
       throw new ClientApiError(
         reponse.status,
-        donnees.message ?? 'ERREUR_INCONNUE',
-        donnees.message ?? 'Une erreur est survenue',
-        donnees.erreurs,
+        enveloppeErreur.message ?? 'ERREUR_INCONNUE',
+        enveloppeErreur.message ?? 'Une erreur est survenue',
+        enveloppeErreur.erreurs,
       );
     }
 
-    return donnees.donnees as T;
+    // Le backend Python (FastAPI) renvoie la ressource directement,
+    // sans enveloppe { succes, message, donnees }. On ne déballe donc
+    // que si la réponse porte effectivement cette forme d'enveloppe.
+    if (
+      donnees !== null &&
+      typeof donnees === 'object' &&
+      'donnees' in donnees &&
+      'succes' in donnees
+    ) {
+      return (donnees as ReponseApi<T>).donnees as T;
+    }
+
+    return donnees as T;
   }
 
   return {

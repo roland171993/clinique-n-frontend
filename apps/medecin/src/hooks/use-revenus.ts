@@ -1,23 +1,29 @@
 'use client';
-// Hook TanStack Query — Revenus du médecin connecté
+// Hooks TanStack Query — Revenus du médecin connecté
+// Backend réel : GET /medecin/revenus (liste paginée des commissions) et
+// GET /medecin/revenus/resume (totaux agrégés). Aucun découpage par "période"
+// (semaine/mois/trimestre/année) n'existe côté API.
 import { useQuery } from '@tanstack/react-query';
 import { creerServiceMedecins } from '@clinique-n/client-api';
 import { creerClientApiClient } from '@/lib/api';
+import type { ParametresPagination } from '@clinique-n/types';
 
-export function useRevenus(periode: 'semaine' | 'mois' | 'trimestre' | 'annee') {
+export function useResumeRevenus() {
   const serviceMedecins = creerServiceMedecins(creerClientApiClient());
 
   return useQuery({
-    queryKey: ['medecin', 'revenus', periode],
-    queryFn: () => serviceMedecins.obtenirMesRevenus(periode),
-    staleTime: 1000 * 60 * 10,
-    placeholderData: {
-      total: 12450,
-      commissions: 1245,
-      periodes: Array.from({ length: 7 }, (_, i) => ({
-        date: new Date(Date.now() - (6 - i) * 86400000).toISOString().split('T')[0] ?? '',
-        montant: 800 + Math.floor(Math.random() * 1200),
-      })),
-    },
+    queryKey: ['medecin', 'revenus', 'resume'],
+    queryFn: () => serviceMedecins.obtenirResumeRevenus(),
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
+export function useMesRevenus(pagination: ParametresPagination) {
+  const serviceMedecins = creerServiceMedecins(creerClientApiClient());
+
+  return useQuery({
+    queryKey: ['medecin', 'revenus', 'liste', pagination],
+    queryFn: () => serviceMedecins.obtenirMesRevenus(pagination),
+    staleTime: 1000 * 60 * 5,
   });
 }

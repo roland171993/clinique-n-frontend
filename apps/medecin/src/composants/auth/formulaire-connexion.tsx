@@ -54,9 +54,9 @@ export default function FormulaireConnexion() {
       if (resultat?.ok) {
         console.log('[MEDECIN-CONNEXION] Succès, redirection', {
           date: dateFin,
-          destination: '/tableau-de-bord',
+          destination: '/agenda',
         });
-        router.push('/tableau-de-bord');
+        router.push('/agenda');
         router.refresh();
       }
     } catch (error) {

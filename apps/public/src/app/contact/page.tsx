@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mail, Phone, MapPin, Clock } from 'lucide-react';
+import { FormulaireContact } from '@/composants/contact/formulaire-contact';
 
 export const metadata: Metadata = {
   title: 'Contact | Clinique N',
@@ -50,39 +51,7 @@ export default function PageContact() {
           {/* Formulaire de contact */}
           <div className="rounded-2xl border bg-card p-6 space-y-4">
             <h2 className="text-xl font-semibold">Envoyer un message</h2>
-            <form className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Prénom</label>
-                  <input type="text" placeholder="Jean" className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Nom</label>
-                  <input type="text" placeholder="Dupont" className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Email</label>
-                <input type="email" placeholder="jean@email.com" className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Sujet</label>
-                <select className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
-                  <option>Question générale</option>
-                  <option>Problème technique</option>
-                  <option>Facturation</option>
-                  <option>Rendez-vous</option>
-                  <option>Données personnelles (RGPD)</option>
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Message</label>
-                <textarea rows={4} placeholder="Décrivez votre demande..." className="flex w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none" />
-              </div>
-              <button type="submit" className="w-full inline-flex h-9 items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
-                Envoyer le message
-              </button>
-            </form>
+            <FormulaireContact />
           </div>
         </div>
       </div>

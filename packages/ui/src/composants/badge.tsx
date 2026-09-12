@@ -22,7 +22,9 @@ const variantesBadge = cva(
 
 export interface PropsBadge
   extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof variantesBadge> {}
+    VariantProps<typeof variantesBadge> {
+  children?: React.ReactNode;
+}
 
 function Badge({ className, variante, ...props }: PropsBadge) {
   return <div className={cn(variantesBadge({ variante }), className)} {...props} />;

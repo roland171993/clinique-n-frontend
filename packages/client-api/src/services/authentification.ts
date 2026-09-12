@@ -1,6 +1,13 @@
 import type { ClientApi } from '../client';
 import type { DonneesConnexion, JetonsAuthentification, ProfilUtilisateur } from '@clinique-n/types';
 
+/** Réponse de l'API backend Python lors du rafraîchissement de jeton */
+interface ReponseRafraichissement {
+  access_token: string;
+  refresh_token: string;
+  type_jeton: string;
+}
+
 interface DonneesInscription {
   email: string; mot_de_passe: string; nom: string; prenom: string; telephone?: string;
 }
@@ -33,11 +40,18 @@ export function creerServiceAuthentification(client: ClientApi) {
     }),
     inscrire: (donnees: DonneesInscription) => client.creer<ReponseConnexion>('/auth/inscription', donnees),
     deconnecter: () => client.creer<void>('/auth/deconnexion', {}),
-    rafraichirJeton: (jeton: string) => client.creer<JetonsAuthentification>('/auth/rafraichir', { jeton_rafraichissement: jeton }),
+    rafraichirJeton: (jeton: string) => client.creer<ReponseRafraichissement>('/auth/jeton/rafraichir', { refresh_token: jeton }),
     obtenirMonProfil: () => client.obtenir<ProfilUtilisateur>('/auth/moi'),
     modifierMonProfil: (donnees: Partial<ProfilUtilisateur>) => client.modifier<ProfilUtilisateur>('/auth/moi', donnees),
-    demanderReinitialisation: (email: string) => client.creer<void>('/auth/mot-de-passe/reinitialiser', { email }),
-    confirmerReinitialisation: (token: string, mdp: string) => client.creer<void>('/auth/mot-de-passe/confirmer', { token, nouveau_mot_de_passe: mdp }),
+    changerMotDePasse: (donnees: { mot_de_passe_actuel: string; nouveau_mot_de_passe: string }) =>
+      client.creer<{ message: string }>('/auth/mot-de-passe/changer', donnees),
+    // Backend réel : POST /auth/mot-de-passe-oublie et POST /auth/reinitialiser-mot-de-passe
+    // (pas /auth/mot-de-passe/reinitialiser ni /auth/mot-de-passe/confirmer).
+    demanderReinitialisation: (email: string) => client.creer<{ message: string }>('/auth/mot-de-passe-oublie', { courriel: email }),
+    confirmerReinitialisation: (token: string, idUtilisateur: number, mdp: string) =>
+      client.creer<{ message: string }>('/auth/reinitialiser-mot-de-passe', {
+        jeton: token, id_utilisateur: idUtilisateur, new_password: mdp,
+      }),
     verifierCode2FA: (code: string) => client.creer<JetonsAuthentification>('/auth/2fa/verifier', { code }),
     activer2FA: () => client.creer<{ qr_code: string; secret: string }>('/auth/2fa/activer', {}),
     desactiver2FA: (code: string) => client.creer<void>('/auth/2fa/desactiver', { code }),

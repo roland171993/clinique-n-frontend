@@ -3,12 +3,13 @@
 // ============================================================
 
 /** Réponse paginée standard de l'API */
+/** Reflète Page[T] du backend FastAPI (app/shared/schemas/pagination.py) — noms de champs réels, pas de traduction. */
 export interface ReponsePagee<T> {
-  donnees: T[];
+  data: T[];
   total: number;
   page: number;
-  taille_page: number;
-  nombre_pages: number;
+  per_page: number;
+  total_pages: number;
 }
 
 /** Réponse standard de l'API */

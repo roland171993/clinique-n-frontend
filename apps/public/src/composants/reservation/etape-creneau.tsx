@@ -1,28 +1,28 @@
 'use client';
-// Étape 3 — Sélection du créneau horaire
+// Étape 3 — Sélection du créneau horaire (GET /medecins/{id}/creneaux — données réelles)
 import { useState } from 'react';
 import { useStoreReservation } from '@/store/reservation';
+import { useCreneauxDisponibles } from '@/hooks/use-creneaux';
+import { Chargement, Alerte } from '@clinique-n/ui';
 import { ChevronLeft } from 'lucide-react';
 
-const creneauxDisponibles = [
-  '08:00','08:30','09:00','09:30','10:00','10:30','11:00',
-  '14:00','14:30','15:00','15:30','16:00','16:30','17:00',
-];
+function dateDuJour(): string {
+  return new Date().toISOString().split('T')[0] ?? '';
+}
 
 export function EtapeSelectionCreneau() {
+  const [dateChoisie, setDateChoisie] = useState(dateDuJour());
   const [creneauSelectionne, setCreneauSelectionne] = useState<string | null>(null);
   const {
-    nomService, prixService, dateSelectionnee, definirCreneau, definirMotif,
+    medecinId, nomService, prixService, definirCreneau, definirMotif,
     motifConsultation, allerEtape,
   } = useStoreReservation();
 
-  const [dateLocale, setDateLocale] = useState(
-    dateSelectionnee ?? new Date().toISOString().split('T')[0] ?? '',
-  );
+  const { data, isLoading, isError } = useCreneauxDisponibles(medecinId, dateChoisie);
 
   const confirmerCreneau = () => {
-    if (creneauSelectionne && dateLocale) {
-      definirCreneau(dateLocale, creneauSelectionne);
+    if (creneauSelectionne) {
+      definirCreneau(creneauSelectionne);
     }
   };
 
@@ -36,39 +36,52 @@ export function EtapeSelectionCreneau() {
           <ChevronLeft className="h-3.5 w-3.5" /> Changer de service
         </button>
         <h2 className="text-xl font-semibold">Choisissez un créneau</h2>
-        <p className="text-sm text-muted-foreground">
-          {nomService} — {prixService} €
-        </p>
+        {nomService && (
+          <p className="text-sm text-muted-foreground">
+            {nomService}{prixService != null && ` — ${prixService.toLocaleString('fr-FR')} FCFA`}
+          </p>
+        )}
       </div>
 
       <div>
         <label className="text-sm font-medium block mb-2">Date de consultation</label>
         <input
           type="date"
-          value={dateLocale}
-          min={new Date().toISOString().split('T')[0]}
-          onChange={(e) => { setDateLocale(e.target.value); setCreneauSelectionne(null); }}
+          value={dateChoisie}
+          min={dateDuJour()}
+          onChange={(e) => { setDateChoisie(e.target.value); setCreneauSelectionne(null); }}
           className="rounded-xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
         />
       </div>
 
       <div>
         <label className="text-sm font-medium block mb-2">Créneaux disponibles</label>
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-          {creneauxDisponibles.map((creneau) => (
-            <button
-              key={creneau}
-              onClick={() => setCreneauSelectionne(creneau)}
-              className={`rounded-lg border py-2 text-sm font-medium transition-all ${
-                creneauSelectionne === creneau
-                  ? 'bg-primary text-primary-foreground border-primary'
-                  : 'hover:border-primary hover:bg-primary/5'
-              }`}
-            >
-              {creneau}
-            </button>
-          ))}
-        </div>
+        {isLoading ? (
+          <Chargement texte="Recherche des créneaux..." />
+        ) : isError ? (
+          <Alerte variante="destructif"><p>Impossible de charger les créneaux. Veuillez réessayer.</p></Alerte>
+        ) : !data?.slots.length ? (
+          <p className="text-sm text-muted-foreground py-4">Aucun créneau disponible à cette date. Essayez une autre date.</p>
+        ) : (
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            {data.slots.map((creneauISO) => {
+              const heure = creneauISO.slice(11, 16);
+              return (
+                <button
+                  key={creneauISO}
+                  onClick={() => setCreneauSelectionne(creneauISO)}
+                  className={`rounded-lg border py-2 text-sm font-medium transition-all ${
+                    creneauSelectionne === creneauISO
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'hover:border-primary hover:bg-primary/5'
+                  }`}
+                >
+                  {heure}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div>

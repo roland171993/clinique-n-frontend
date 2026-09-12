@@ -116,9 +116,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           } else if (reponse.user.courriel.includes('admin')) {
             role = 'admin';
           } else if (reponse.user.courriel.includes('medecin')) {
-            role = 'medecin';
+            role = 'doctor';
           } else if (reponse.user.courriel.includes('clinique')) {
-            role = 'clinique';
+            role = 'receptionist';
           }
 
           console.log('[AUTH-ADMIN-SERVER] Mapping utilisateur', {
@@ -130,12 +130,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             nomComplet: reponse.user.nom,
           });
 
-          // Seul le rôle admin peut accéder à cette app
-          if (role !== 'admin') {
+          // Seuls les rôles admin/super-admin peuvent accéder à cette app
+          if (role !== 'admin' && role !== 'super-admin') {
             console.warn('[AUTH-ADMIN-SERVER] Accès refusé - rôle insuffisant', {
               date: dateFin,
               role,
-              required: 'admin',
+              required: 'admin | super-admin',
             });
             return null; // ← Changé: retourner null au lieu de throw Error
           }
@@ -201,8 +201,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const nouveauxJetons = await serviceAuth.rafraichirJeton(token.jetonRafraichissement);
         return {
           ...token,
-          jetonAcces: nouveauxJetons.jeton_acces,
-          jetonRafraichissement: nouveauxJetons.jeton_rafraichissement,
+          jetonAcces: nouveauxJetons.access_token,
+          jetonRafraichissement: nouveauxJetons.refresh_token,
           expireA: Date.now() + 30 * 60 * 1000,
         };
       } catch {
@@ -226,7 +226,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
     /** Autoriser uniquement les admins */
     async authorized({ auth: session }) {
-      return session?.utilisateur?.role === 'admin';
+      const role = session?.utilisateur?.role;
+      return role === 'admin' || role === 'super-admin';
     },
   },
 });

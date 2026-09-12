@@ -1,11 +1,37 @@
 'use client';
+import { useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useStoreReservation } from '@/store/reservation';
+import { useMedecin } from '@/hooks/use-recherche-medecins';
 import { EtapeSelectionMedecin } from '@/composants/reservation/etape-medecin';
 import { EtapeSelectionService } from '@/composants/reservation/etape-service';
 import { EtapeSelectionCreneau } from '@/composants/reservation/etape-creneau';
 import { EtapePaiement } from '@/composants/reservation/etape-paiement';
 import { EtapeConfirmation } from '@/composants/reservation/etape-confirmation';
 import { CheckCircle } from 'lucide-react';
+
+/** Pré-sélectionne le médecin passé en paramètre d'URL (ex: lien "Réserver" depuis /medecins) */
+function usePreselectionMedecin() {
+  const searchParams = useSearchParams();
+  const medecinIdParam = searchParams.get('medecin');
+  const idPreselectionne = medecinIdParam ? Number(medecinIdParam) : null;
+  const dejaApplique = useRef(false);
+
+  const { data: medecin } = useMedecin(idPreselectionne ?? -1);
+  const { definirMedecin } = useStoreReservation();
+
+  useEffect(() => {
+    if (medecin && !dejaApplique.current) {
+      dejaApplique.current = true;
+      definirMedecin(
+        medecin.id,
+        medecin.id_clinique,
+        `Médecin #${medecin.id_utilisateur}${medecin.specialite ? ` — ${medecin.specialite}` : ''}`,
+        Number(medecin.honoraires_consultation),
+      );
+    }
+  }, [medecin, definirMedecin]);
+}
 
 const etapes = [
   { id: 'selection-medecin',  libelle: 'Médecin' },
@@ -16,6 +42,7 @@ const etapes = [
 ];
 
 export default function PageReservation() {
+  usePreselectionMedecin();
   const { etapeActuelle } = useStoreReservation();
   const indexActuel = etapes.findIndex((e) => e.id === etapeActuelle);
 

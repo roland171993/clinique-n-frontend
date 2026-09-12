@@ -2,12 +2,12 @@
 // Étape 5 — Confirmation du rendez-vous
 import Link from 'next/link';
 import { useStoreReservation } from '@/store/reservation';
-import { CheckCircle, Calendar, User, MapPin, CreditCard } from 'lucide-react';
+import { CheckCircle, Calendar, User, Tag, Hash } from 'lucide-react';
 
 export function EtapeConfirmation() {
   const {
-    nomMedecin, nomService, prixService, dateSelectionnee, heureSelectionnee,
-    idRendezVousCreee, reinitialiser,
+    labelMedecin, nomService, creneauISO,
+    idRendezVousCreee, referenceRendezVousCreee, reinitialiser,
   } = useStoreReservation();
 
   return (
@@ -19,24 +19,22 @@ export function EtapeConfirmation() {
         <div>
           <h2 className="text-2xl font-bold text-green-700">Rendez-vous confirmé !</h2>
           <p className="text-muted-foreground mt-1">
-            Votre réservation #{idRendezVousCreee} a bien été enregistrée
+            Votre réservation {referenceRendezVousCreee ?? `#${idRendezVousCreee ?? ''}`} a bien été enregistrée
           </p>
         </div>
       </div>
 
       <div className="rounded-2xl border bg-muted/30 p-5 text-left space-y-3">
         {[
-          { icone: User,       libelle: 'Médecin',      valeur: nomMedecin ?? '—' },
+          { icone: Hash, libelle: 'Référence', valeur: referenceRendezVousCreee ?? '—' },
+          { icone: User, libelle: 'Médecin', valeur: labelMedecin ?? '—' },
           {
             icone: Calendar, libelle: 'Date & heure',
-            valeur: dateSelectionnee && heureSelectionnee
-              ? new Date(`${dateSelectionnee}T${heureSelectionnee}`).toLocaleString('fr-FR', {
-                  dateStyle: 'long', timeStyle: 'short',
-                })
+            valeur: creneauISO
+              ? new Date(creneauISO).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
               : '—',
           },
-          { icone: MapPin,     libelle: 'Service',      valeur: nomService ?? '—' },
-          { icone: CreditCard, libelle: 'Montant payé', valeur: `${prixService ?? 0} €` },
+          { icone: Tag, libelle: 'Service', valeur: nomService ?? 'Consultation standard' },
         ].map((item) => (
           <div key={item.libelle} className="flex items-center gap-3">
             <item.icone className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -47,8 +45,7 @@ export function EtapeConfirmation() {
       </div>
 
       <div className="rounded-xl bg-blue-50 border border-blue-200 p-4 text-sm text-blue-700 text-left space-y-1">
-        <p className="font-semibold">📧 Un email de confirmation vous a été envoyé</p>
-        <p>📅 Rappel automatique J-1 et H-2 avant votre rendez-vous</p>
+        <p className="font-semibold">📅 Rendez-vous en attente de confirmation par le médecin</p>
         <p>🔄 Annulation gratuite jusqu&apos;à 24h avant le rendez-vous</p>
       </div>
 

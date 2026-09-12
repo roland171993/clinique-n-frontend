@@ -5,15 +5,19 @@ import { CheckCircle, ClipboardList, Clock } from 'lucide-react';
 import { useConfirmerRendezVous, useTerminerRendezVous } from '@/hooks/use-agenda';
 import type { RendezVous, StatutRendezVous } from '@clinique-n/types';
 
+const CONFIG_STATUT_DEFAUT = { libelle: 'Inconnu', variante: 'defaut' as const };
+
+// Valeurs alignées sur AppointmentStatus (python-api/app/modules/rendez_vous/domain/entites.py) —
+// le backend renvoie ces libellés anglais, pas de traduction côté API.
 const configStatuts: Record<
   StatutRendezVous,
   { libelle: string; variante: 'avertissement' | 'succes' | 'secondaire' | 'destructif' | 'defaut' }
 > = {
-  en_attente: { libelle: 'En attente', variante: 'avertissement' },
-  confirme:   { libelle: 'Confirmé',   variante: 'succes' },
-  termine:    { libelle: 'Terminé',    variante: 'secondaire' },
-  annule:     { libelle: 'Annulé',     variante: 'destructif' },
-  absent:     { libelle: 'Absent',     variante: 'destructif' },
+  pending:   { libelle: 'En attente', variante: 'avertissement' },
+  confirmed: { libelle: 'Confirmé',   variante: 'succes' },
+  completed: { libelle: 'Terminé',    variante: 'secondaire' },
+  cancelled: { libelle: 'Annulé',     variante: 'destructif' },
+  no_show:   { libelle: 'Absent',     variante: 'destructif' },
 };
 
 interface PropsCarteRendezVous {
@@ -27,9 +31,12 @@ export function CarteRendezVous({ rdv, nomPatient, nomService, onOuvrirConsultat
   const { mutate: confirmer, isPending: confirmationEnCours } = useConfirmerRendezVous();
   const { mutate: terminer, isPending: terminaisonEnCours } = useTerminerRendezVous();
 
-  const heureDebut = new Date(rdv.date_debut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const heureFin   = new Date(rdv.date_fin).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const config = configStatuts[rdv.statut];
+  // programme_le est l'heure de début ; l'API ne renvoie pas de date_fin, on la calcule via duree_minutes.
+  const dateDebut = new Date(rdv.programme_le);
+  const dateFin = new Date(dateDebut.getTime() + rdv.duree_minutes * 60_000);
+  const heureDebut = dateDebut.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const heureFin   = dateFin.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const config = configStatuts[rdv.statut] ?? CONFIG_STATUT_DEFAUT;
 
   return (
     <div className="rounded-xl border bg-card p-4 hover:shadow-md transition-shadow">
@@ -42,28 +49,31 @@ export function CarteRendezVous({ rdv, nomPatient, nomService, onOuvrirConsultat
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold truncate">
-                {nomPatient ?? `Patient #${rdv.patient_id}`}
+                {/* TODO: le backend ne renvoie pas de nom de patient dénormalisé sur le RDV — nomPatient doit venir d'un fetch séparé (liste patients). */}
+                {nomPatient ?? `Patient #${rdv.id_patient}`}
               </p>
               <Badge variante={config.variante}>{config.libelle}</Badge>
             </div>
             <p className="text-xs text-muted-foreground truncate mt-0.5">
-              {nomService ?? `Service #${rdv.service_id}`}
+              {/* TODO: pas de service lié au RDV côté backend — nomService doit venir d'ailleurs si besoin. */}
+              {nomService ?? rdv.reference}
             </p>
-            {rdv.motif && (
+            {rdv.notes && (
               <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                <Clock className="h-3 w-3" /> {rdv.motif}
+                <Clock className="h-3 w-3" /> {rdv.notes}
               </p>
             )}
           </div>
         </div>
         <div className="text-right shrink-0">
-          <p className="text-sm font-bold">{rdv.montant_total} {rdv.devise}</p>
+          {/* Pas de champ devise renvoyé par l'API — XAF par défaut côté backend. */}
+          <p className="text-sm font-bold">{rdv.montant} XAF</p>
         </div>
       </div>
 
-      {(rdv.statut === 'en_attente' || rdv.statut === 'confirme') && (
+      {(rdv.statut === 'pending' || rdv.statut === 'confirmed') && (
         <div className="flex gap-2 mt-3 pt-3 border-t">
-          {rdv.statut === 'en_attente' && (
+          {rdv.statut === 'pending' && (
             <Bouton
               taille="petit" className="flex-1"
               disabled={confirmationEnCours}
@@ -72,7 +82,7 @@ export function CarteRendezVous({ rdv, nomPatient, nomService, onOuvrirConsultat
               <CheckCircle className="h-3.5 w-3.5" /> Confirmer
             </Bouton>
           )}
-          {rdv.statut === 'confirme' && (
+          {rdv.statut === 'confirmed' && (
             <>
               <Bouton
                 taille="petit" variante="secondaire" className="flex-1"

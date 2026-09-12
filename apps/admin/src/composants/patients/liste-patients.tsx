@@ -8,7 +8,7 @@ import {
   Bouton,
 } from '@clinique-n/ui';
 import { Search, UserCheck, UserX, Eye } from 'lucide-react';
-import type { ProfilUtilisateur } from '@clinique-n/types';
+import type { FichePatient } from '@clinique-n/types';
 
 export function ListePatients() {
   const [page, setPage] = useState(1);
@@ -69,14 +69,14 @@ export function ListePatients() {
             </RangeeTableau>
           </EnTeteTableau>
           <tbody>
-            {data?.donnees.length === 0 ? (
+            {data?.data.length === 0 ? (
               <RangeeTableau>
                 <CelluleTableau colSpan={6} className="text-center py-12 text-muted-foreground">
                   Aucun patient trouvé
                 </CelluleTableau>
               </RangeeTableau>
             ) : (
-              data?.donnees.map((patient: ProfilUtilisateur) => (
+              data?.data.map((patient: FichePatient) => (
                 <RangeeTableau key={patient.id}>
                   <CelluleTableau>
                     <div className="flex items-center gap-3">
@@ -146,9 +146,9 @@ export function ListePatients() {
         </Tableau>
       </div>
 
-      {data && data.nombre_pages > 1 && (
+      {data && data.total_pages > 1 && (
         <div className="flex justify-center">
-          <Pagination pageActuelle={page} nombrePages={data.nombre_pages} onChangerPage={setPage} />
+          <Pagination pageActuelle={page} nombrePages={data.total_pages} onChangerPage={setPage} />
         </div>
       )}
     </div>

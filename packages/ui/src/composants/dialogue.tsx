@@ -3,8 +3,15 @@ import * as DialoguePrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '../utilitaires';
 
-const Dialogue = DialoguePrimitive.Root;
-const DialogueDeclencheur = DialoguePrimitive.Trigger;
+// NOTE: cast requis — @radix-ui/react-dialog@1.1.2 type ses composants racine
+// comme React.FC (React 18), incompatible avec le ReactNode plus strict de React 19
+// (utilisé dans ce monorepo). Les composants restent fonctionnellement identiques.
+const Dialogue = DialoguePrimitive.Root as unknown as React.FC<
+  React.ComponentProps<typeof DialoguePrimitive.Root>
+>;
+const DialogueDeclencheur = DialoguePrimitive.Trigger as unknown as React.FC<
+  React.ComponentProps<typeof DialoguePrimitive.Trigger>
+>;
 
 const DialogueSuperposition = React.forwardRef<
   React.ElementRef<typeof DialoguePrimitive.Overlay>,

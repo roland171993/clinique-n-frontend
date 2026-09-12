@@ -12,9 +12,11 @@ export function aLaPermission(
   utilisateur: UtilisateurAuthentifie,
   permission: string,
 ): boolean {
-  const permissions = PERMISSIONS_PAR_ROLE[utilisateur.role];
-  if (!permissions) return false;
-  return permissions.includes('tout') || permissions.includes(permission);
+  return utilisateur.roles.some((role) => {
+    const permissions = PERMISSIONS_PAR_ROLE[role];
+    if (!permissions) return false;
+    return permissions.includes('tout') || permissions.includes(permission);
+  });
 }
 
 /**
@@ -24,7 +26,7 @@ export function aLeRole(
   utilisateur: UtilisateurAuthentifie,
   rolesRequis: RoleUtilisateur[],
 ): boolean {
-  return rolesRequis.includes(utilisateur.role);
+  return utilisateur.roles.some((role) => rolesRequis.includes(role));
 }
 
 /**
@@ -36,11 +38,11 @@ export function peutAccederRoute(
 ): boolean {
   const prefixes = ['/admin', '/medecin', '/clinique', '/mon-compte', '/tableau-de-bord'];
   const routesProtegees: Record<string, RoleUtilisateur[]> = {
-    '/admin': ['admin'],
-    '/medecin': ['medecin', 'admin'],
-    '/clinique': ['clinique', 'admin'],
-    '/mon-compte': ['patient', 'admin'],
-    '/tableau-de-bord': ['admin', 'medecin', 'clinique', 'patient'],
+    '/admin': ['admin', 'super-admin'],
+    '/medecin': ['doctor', 'admin', 'super-admin'],
+    '/clinique': ['receptionist', 'admin', 'super-admin'],
+    '/mon-compte': ['patient', 'admin', 'super-admin'],
+    '/tableau-de-bord': ['admin', 'super-admin', 'doctor', 'receptionist', 'patient'],
   };
 
   for (const prefixe of prefixes) {

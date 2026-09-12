@@ -1,6 +1,6 @@
 // ============================================================
 // Configuration next-auth v5 — Application Médecin
-// Rôles autorisés : medecin, clinique
+// Rôles autorisés : doctor, receptionist
 // ============================================================
 
 import NextAuth from 'next-auth';
@@ -42,7 +42,7 @@ declare module 'next-auth/jwt' {
   }
 }
 
-const ROLES_AUTORISES: RoleUtilisateur[] = ['medecin', 'clinique'];
+const ROLES_AUTORISES: RoleUtilisateur[] = ['doctor', 'receptionist'];
 
 const clientApiAuth = creerClientApi({
   urlBase: process.env.NEXT_PUBLIC_URL_API ?? 'http://localhost:8000/api',
@@ -83,7 +83,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (reponse.user.roles && reponse.user.roles.length > 0) {
             role = reponse.user.roles[0] as RoleUtilisateur;
           } else if (reponse.user.courriel.includes('medecin')) {
-            role = 'medecin';
+            role = 'doctor';
           }
 
           if (!ROLES_AUTORISES.includes(role)) {
@@ -116,7 +116,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (Date.now() < token.expireA - 5 * 60 * 1000) return token;
       try {
         const nouveauxJetons = await serviceAuth.rafraichirJeton(token.jetonRafraichissement);
-        return { ...token, jetonAcces: nouveauxJetons.jeton_acces, jetonRafraichissement: nouveauxJetons.jeton_rafraichissement, expireA: Date.now() + 30 * 60 * 1000 };
+        return { ...token, jetonAcces: nouveauxJetons.access_token, jetonRafraichissement: nouveauxJetons.refresh_token, expireA: Date.now() + 30 * 60 * 1000 };
       } catch { return { ...token, erreur: 'JetonExpire' as const }; }
     },
     async session({ session, token }) {

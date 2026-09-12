@@ -1,22 +1,23 @@
 'use client';
-// Étape 1 — Sélection du médecin
+// Étape 1 — Sélection du médecin (GET /medecins — données réelles, pas de nom côté API)
 import { useState } from 'react';
 import { useRechercheMedecins } from '@/hooks/use-recherche-medecins';
 import { useStoreReservation } from '@/store/reservation';
-import { Chargement } from '@clinique-n/ui';
-import { Search, Star } from 'lucide-react';
+import { Chargement, Alerte } from '@clinique-n/ui';
+import { Search, Star, Award } from 'lucide-react';
 
 export function EtapeSelectionMedecin() {
-  const [requete, setRequete] = useState('');
-  const [ville, setVille] = useState('');
+  const [specialite, setSpecialite] = useState('');
   const { definirMedecin } = useStoreReservation();
-  const { data, isLoading } = useRechercheMedecins({ recherche: requete || undefined, ville: ville || undefined });
+  const { data, isLoading, isError } = useRechercheMedecins(
+    specialite ? { specialite, per_page: 20 } : { per_page: 20 },
+  );
 
   return (
     <div className="space-y-5">
       <div>
         <h2 className="text-xl font-semibold">Choisissez un médecin</h2>
-        <p className="text-sm text-muted-foreground">Recherchez par nom, spécialité ou ville</p>
+        <p className="text-sm text-muted-foreground">Recherchez par spécialité</p>
       </div>
 
       <div className="flex gap-3">
@@ -24,61 +25,68 @@ export function EtapeSelectionMedecin() {
           <Search className="h-4 w-4 text-muted-foreground shrink-0" />
           <input
             type="search"
-            placeholder="Spécialité ou nom..."
-            value={requete}
-            onChange={(e) => setRequete(e.target.value)}
+            placeholder="Spécialité..."
+            value={specialite}
+            onChange={(e) => setSpecialite(e.target.value)}
             className="flex-1 py-2.5 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
-        <input
-          type="text"
-          placeholder="Ville..."
-          value={ville}
-          onChange={(e) => setVille(e.target.value)}
-          className="rounded-xl border bg-background px-4 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring w-36"
-        />
       </div>
 
       {isLoading ? (
         <Chargement texte="Recherche en cours..." />
+      ) : isError ? (
+        <Alerte variante="destructif"><p>Impossible de charger les médecins. Veuillez réessayer.</p></Alerte>
       ) : (
         <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-          {data?.donnees.length ? (
-            data.donnees.map((medecin) => (
+          {data?.data.length ? (
+            data.data.map((medecin) => (
               <button
                 key={medecin.id}
-                onClick={() => definirMedecin(medecin.id, `Dr. ${medecin.prenom} ${medecin.nom}`)}
-                className="w-full flex items-center gap-4 p-4 rounded-xl border hover:border-primary hover:bg-primary/5 transition-all text-left group"
+                onClick={() => definirMedecin(
+                  medecin.id,
+                  medecin.id_clinique,
+                  `Médecin #${medecin.id_utilisateur}${medecin.specialite ? ` — ${medecin.specialite}` : ''}`,
+                  Number(medecin.honoraires_consultation),
+                )}
+                disabled={!medecin.est_disponible}
+                className="w-full flex items-center gap-4 p-4 rounded-xl border hover:border-primary hover:bg-primary/5 transition-all text-left group disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center text-2xl shrink-0">👨‍⚕️</div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold group-hover:text-primary transition-colors">
-                    Dr. {medecin.prenom} {medecin.nom}
+                    Médecin #{medecin.id_utilisateur}
                   </p>
-                  <p className="text-sm text-primary">{medecin.specialite}</p>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    <Star className="h-3 w-3 text-yellow-500 fill-yellow-500" />
-                    <span className="text-xs font-medium">{medecin.note_moyenne.toFixed(1)}</span>
-                    <span className="text-xs text-muted-foreground">({medecin.nombre_avis} avis)</span>
+                  <p className="text-sm text-primary">{medecin.specialite ?? 'Spécialité non renseignée'}</p>
+                  <div className="flex items-center gap-3 mt-0.5">
+                    {typeof medecin.note_moyenne === 'number' ? (
+                      <span className="flex items-center gap-1 text-xs font-medium">
+                        <Star className="h-3 w-3 text-yellow-500 fill-yellow-500" /> {medecin.note_moyenne.toFixed(1)}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Pas encore noté</span>
+                    )}
+                    {medecin.qualification && (
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Award className="h-3 w-3" /> {medecin.annees_experience} an(s)
+                      </span>
+                    )}
+                    <span className="text-xs text-muted-foreground">
+                      {Number(medecin.honoraires_consultation).toLocaleString('fr-FR')} FCFA
+                    </span>
                   </div>
+                  {!medecin.est_disponible && (
+                    <span className="text-xs text-destructive">Indisponible actuellement</span>
+                  )}
                 </div>
                 <span className="text-xs font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">Sélectionner →</span>
               </button>
             ))
           ) : (
-            [1, 2, 3].map((i) => (
-              <button
-                key={i}
-                onClick={() => definirMedecin(i, `Dr. Exemple ${i}`)}
-                className="w-full flex items-center gap-4 p-4 rounded-xl border hover:border-primary hover:bg-primary/5 transition-all text-left group"
-              >
-                <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center text-2xl">👨‍⚕️</div>
-                <div>
-                  <p className="font-semibold">Dr. Exemple {i}</p>
-                  <p className="text-sm text-primary">Médecin généraliste</p>
-                </div>
-              </button>
-            ))
+            <div className="text-center py-12 text-muted-foreground">
+              <p className="font-medium">Aucun médecin trouvé</p>
+              <p className="text-sm mt-1">Essayez une autre spécialité</p>
+            </div>
           )}
         </div>
       )}

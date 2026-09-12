@@ -6,11 +6,11 @@ import { Calendar, XCircle } from 'lucide-react';
 import type { StatutRendezVous } from '@clinique-n/types';
 
 const libellesStatuts: Record<StatutRendezVous, string> = {
-  en_attente: 'En attente',
-  confirme:   'Confirmé',
-  termine:    'Terminé',
-  annule:     'Annulé',
-  absent:     'Absent',
+  pending:   'En attente',
+  confirmed: 'Confirmé',
+  completed: 'Terminé',
+  cancelled: 'Annulé',
+  no_show:   'Absent',
 };
 
 export function ListeRendezVousPatient() {
@@ -25,7 +25,7 @@ export function ListeRendezVousPatient() {
   return (
     <div className="space-y-4">
       <div className="flex gap-2 flex-wrap">
-        {(['', 'confirme', 'en_attente', 'termine', 'annule'] as const).map((s) => (
+        {(['', 'confirmed', 'pending', 'completed', 'cancelled'] as const).map((s) => (
           <button
             key={s}
             onClick={() => { setStatut(s || undefined); setPage(1); }}
@@ -40,14 +40,14 @@ export function ListeRendezVousPatient() {
         ))}
       </div>
 
-      {data?.donnees.length === 0 ? (
+      {data?.data.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
           <Calendar className="h-10 w-10 mx-auto mb-3 opacity-30" />
           <p>Aucun rendez-vous trouvé</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {data?.donnees.map((rdv) => (
+          {data?.data.map((rdv) => (
             <div
               key={rdv.id}
               className="rounded-2xl border bg-card p-4 flex items-center justify-between gap-4"
@@ -57,30 +57,32 @@ export function ListeRendezVousPatient() {
                   🏥
                 </div>
                 <div>
-                  <p className="text-sm font-semibold">Dr. #{rdv.medecin_id}</p>
+                  {/* TODO: le backend ne renvoie pas de nom de médecin dénormalisé sur le RDV. */}
+                  <p className="text-sm font-semibold">Dr. #{rdv.id_medecin}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(rdv.date_debut).toLocaleDateString('fr-FR', { dateStyle: 'long' })}
+                    {new Date(rdv.programme_le).toLocaleDateString('fr-FR', { dateStyle: 'long' })}
                     {' '}à{' '}
-                    {new Date(rdv.date_debut).toLocaleTimeString('fr-FR', {
+                    {new Date(rdv.programme_le).toLocaleTimeString('fr-FR', {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
                   </p>
                   <p className="text-xs font-semibold text-primary mt-0.5">
-                    {rdv.montant_total} {rdv.devise}
+                    {/* Pas de champ devise renvoyé par l'API — XAF par défaut côté backend. */}
+                    {rdv.montant} XAF
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Badge
                   variante={
-                    rdv.statut === 'confirme' ? 'succes' :
-                    rdv.statut === 'annule'   ? 'destructif' : 'avertissement'
+                    rdv.statut === 'confirmed' ? 'succes' :
+                    rdv.statut === 'cancelled' ? 'destructif' : 'avertissement'
                   }
                 >
                   {libellesStatuts[rdv.statut]}
                 </Badge>
-                {(rdv.statut === 'en_attente' || rdv.statut === 'confirme') && (
+                {(rdv.statut === 'pending' || rdv.statut === 'confirmed') && (
                   <Bouton
                     variante="fantome"
                     taille="icone"
@@ -97,9 +99,9 @@ export function ListeRendezVousPatient() {
         </div>
       )}
 
-      {data && data.nombre_pages > 1 && (
+      {data && data.total_pages > 1 && (
         <div className="flex justify-center">
-          <Pagination pageActuelle={page} nombrePages={data.nombre_pages} onChangerPage={setPage} />
+          <Pagination pageActuelle={page} nombrePages={data.total_pages} onChangerPage={setPage} />
         </div>
       )}
     </div>

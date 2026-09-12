@@ -21,7 +21,7 @@ export function ListeRdvDuJour({ date, onOuvrirConsultation }: PropsListeRdvDuJo
       </Alerte>
     );
 
-  const rdvs = data?.donnees ?? [];
+  const rdvs = data?.data ?? [];
 
   if (rdvs.length === 0) {
     return (
@@ -35,7 +35,7 @@ export function ListeRdvDuJour({ date, onOuvrirConsultation }: PropsListeRdvDuJo
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground font-medium">
-        {rdvs.length} rendez-vous · {rdvs.filter((r) => r.statut === 'confirme').length} confirmés
+        {rdvs.length} rendez-vous · {rdvs.filter((r) => r.statut === 'confirmed').length} confirmés
       </p>
       {rdvs.map((rdv) => (
         <CarteRendezVous key={rdv.id} rdv={rdv} onOuvrirConsultation={onOuvrirConsultation} />

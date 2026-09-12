@@ -25,9 +25,9 @@ export const ROUTE_ACCES_REFUSE = '/acces-refuse';
 
 /** Préfixes de routes protégées par rôle */
 export const PREFIXES_ROUTES_PROTEGEES: Record<string, string[]> = {
-  '/admin': ['admin'],
-  '/medecin': ['medecin', 'admin'],
-  '/clinique': ['clinique', 'admin'],
-  '/mon-compte': ['patient', 'admin'],
-  '/tableau-de-bord': ['admin', 'medecin', 'clinique', 'patient'],
+  '/admin': ['admin', 'super-admin'],
+  '/medecin': ['doctor', 'admin', 'super-admin'],
+  '/clinique': ['receptionist', 'admin', 'super-admin'],
+  '/mon-compte': ['patient', 'admin', 'super-admin'],
+  '/tableau-de-bord': ['admin', 'super-admin', 'doctor', 'receptionist', 'patient'],
 };

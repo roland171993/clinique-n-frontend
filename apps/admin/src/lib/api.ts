@@ -2,6 +2,7 @@
 // Instance du client API pour l'app Admin
 // ============================================================
 
+import { getSession } from 'next-auth/react';
 import { creerClientApi } from '@clinique-n/client-api';
 
 /** Instance partagée du client API — côté serveur */
@@ -18,10 +19,9 @@ export function creerClientApiClient() {
   return creerClientApi({
     urlBase: process.env.NEXT_PUBLIC_URL_API ?? 'http://localhost:8000/api',
     versionApi: process.env.NEXT_PUBLIC_VERSION_API ?? 'v1',
-    obtenirJetonAcces: () => {
-      // Le jeton est géré par next-auth côté serveur
-      // Côté client, il est transmis via les cookies httpOnly
-      return null;
+    obtenirJetonAcces: async () => {
+      const session = await getSession();
+      return session?.utilisateur?.jetonAcces ?? null;
     },
     onJetonExpire: () => {
       window.location.href = '/connexion';

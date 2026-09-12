@@ -1,48 +1,51 @@
 'use client';
-// Étape 4 — Paiement (5 passerelles)
+// Étape 4 — Paiement / confirmation de la réservation
 import { useState } from 'react';
-import { useStoreReservation } from '@/store/reservation';
+import { useStoreReservation, type PasserellePaiement } from '@/store/reservation';
 import { useCreerRendezVous } from '@/hooks/use-rendez-vous-patient';
 import { Alerte } from '@clinique-n/ui';
-import { Loader2, ChevronLeft, Shield } from 'lucide-react';
+import { Loader2, ChevronLeft, Shield, Banknote } from 'lucide-react';
 
-type PasserelleId = 'stripe' | 'paypal' | 'paystack' | 'flutterwave' | 'razorpay';
-
-const passerelles: Array<{ id: PasserelleId; nom: string; logo: string; description: string }> = [
-  { id: 'stripe',      nom: 'Carte bancaire', logo: '💳', description: 'Visa, Mastercard, Apple Pay, Google Pay' },
-  { id: 'paypal',      nom: 'PayPal',         logo: '🔵', description: 'Paiement international sécurisé' },
-  { id: 'paystack',    nom: 'Paystack',       logo: '🌍', description: 'Afrique — Nigeria, Ghana, Kenya, SA' },
-  { id: 'flutterwave', nom: 'Flutterwave',    logo: '🌊', description: 'Afrique & diaspora' },
-  { id: 'razorpay',    nom: 'Razorpay',       logo: '⚡', description: 'Inde & Asie du Sud' },
+const passerelles: Array<{ id: PasserellePaiement; nom: string; logo: string; description: string }> = [
+  { id: 'stripe', nom: 'Carte bancaire', logo: '💳', description: 'Visa, Mastercard, Apple Pay, Google Pay' },
+  { id: 'paypal', nom: 'PayPal', logo: '🔵', description: 'Paiement international sécurisé' },
+  { id: 'especes', nom: 'Espèces à la clinique', logo: '💵', description: 'Payer sur place le jour du rendez-vous' },
 ];
 
 export function EtapePaiement() {
-  const [passerelleSelectionnee, setPasserelleSelectionnee] = useState<PasserelleId | null>(null);
-  const [codePromoSaisi, setCodePromoSaisi] = useState('');
   const {
-    nomMedecin, nomService, prixService, dateSelectionnee, heureSelectionnee,
-    medecinId, serviceId, motifConsultation, codePromo,
-    definirPasserelle, definirCodePromo, definirRendezVousCreee, allerEtape,
+    labelMedecin, nomService, prixService, honorairesConsultation, creneauISO,
+    medecinId, idClinique, motifConsultation, passerelleId,
+    definirPasserelle, definirRendezVousCreee, allerEtape,
   } = useStoreReservation();
+  const [erreurLocale, setErreurLocale] = useState<string | null>(null);
 
   const { mutate: creerRdv, isPending, isError, error } = useCreerRendezVous();
 
-  const confirmerPaiement = () => {
-    if (!passerelleSelectionnee || !medecinId || !serviceId || !dateSelectionnee || !heureSelectionnee) return;
+  const montantAffiche = prixService ?? honorairesConsultation ?? 0;
 
-    definirPasserelle(passerelleSelectionnee);
-    const dateDebut = `${dateSelectionnee}T${heureSelectionnee}:00`;
+  const confirmerReservation = () => {
+    setErreurLocale(null);
+    if (!medecinId || !idClinique || !creneauISO) {
+      setErreurLocale('Informations de réservation incomplètes. Veuillez recommencer.');
+      return;
+    }
+
+    const notes = [nomService ? `Service : ${nomService}` : null, motifConsultation || null]
+      .filter(Boolean)
+      .join(' — ');
+    const passerelleReelle = passerelleId && passerelleId !== 'especes' ? passerelleId : null;
 
     creerRdv({
-      medecin_id: medecinId,
-      clinique_id: 1,
-      service_id: serviceId,
-      date_debut: dateDebut,
-      motif: motifConsultation || undefined,
-      code_promo: codePromo || undefined,
-      passerelle_paiement: passerelleSelectionnee,
+      id_clinique: idClinique,
+      id_medecin: medecinId,
+      programme_le: creneauISO,
+      type: 'in_person',
+      ...(notes ? { notes } : {}),
+      ...(honorairesConsultation != null ? { honoraires_consultation: honorairesConsultation } : {}),
+      ...(passerelleReelle ? { passerelle_paiement: passerelleReelle } : {}),
     }, {
-      onSuccess: (rdv) => definirRendezVousCreee(rdv.id),
+      onSuccess: (rdv) => definirRendezVousCreee(rdv.id, rdv.reference),
     });
   };
 
@@ -61,43 +64,26 @@ export function EtapePaiement() {
       <div className="rounded-xl bg-muted/50 border p-4 space-y-2 text-sm">
         <div className="flex justify-between">
           <span className="text-muted-foreground">Médecin</span>
-          <span className="font-medium">{nomMedecin}</span>
+          <span className="font-medium">{labelMedecin ?? '—'}</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-muted-foreground">Service</span>
-          <span className="font-medium">{nomService}</span>
-        </div>
+        {nomService && (
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Service</span>
+            <span className="font-medium">{nomService}</span>
+          </div>
+        )}
         <div className="flex justify-between">
           <span className="text-muted-foreground">Date & heure</span>
           <span className="font-medium">
-            {dateSelectionnee && heureSelectionnee
-              ? new Date(`${dateSelectionnee}T${heureSelectionnee}`).toLocaleString('fr-FR', {
-                  dateStyle: 'long',
-                  timeStyle: 'short',
-                })
+            {creneauISO
+              ? new Date(creneauISO).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
               : '—'}
           </span>
         </div>
         <div className="flex justify-between border-t pt-2 mt-2">
-          <span className="font-semibold">Total</span>
-          <span className="font-bold text-lg text-primary">{prixService} €</span>
+          <span className="font-semibold">Total estimé</span>
+          <span className="font-bold text-lg text-primary">{montantAffiche.toLocaleString('fr-FR')} FCFA</span>
         </div>
-      </div>
-
-      <div className="flex gap-2">
-        <input
-          type="text"
-          placeholder="Code promo (optionnel)"
-          value={codePromoSaisi}
-          onChange={(e) => setCodePromoSaisi(e.target.value)}
-          className="flex-1 rounded-xl border border-input bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
-        />
-        <button
-          onClick={() => definirCodePromo(codePromoSaisi)}
-          className="rounded-xl border px-4 text-sm font-medium hover:bg-accent transition-colors"
-        >
-          Appliquer
-        </button>
       </div>
 
       <div className="space-y-2">
@@ -105,9 +91,9 @@ export function EtapePaiement() {
         {passerelles.map((p) => (
           <button
             key={p.id}
-            onClick={() => setPasserelleSelectionnee(p.id)}
+            onClick={() => definirPasserelle(p.id)}
             className={`w-full flex items-center gap-4 p-3.5 rounded-xl border transition-all text-left ${
-              passerelleSelectionnee === p.id
+              passerelleId === p.id
                 ? 'border-primary bg-primary/5'
                 : 'hover:border-primary/50 hover:bg-primary/5'
             }`}
@@ -117,33 +103,35 @@ export function EtapePaiement() {
               <p className="text-sm font-semibold">{p.nom}</p>
               <p className="text-xs text-muted-foreground">{p.description}</p>
             </div>
-            {passerelleSelectionnee === p.id && (
+            {passerelleId === p.id && (
               <div className="ml-auto h-4 w-4 rounded-full bg-primary" />
             )}
           </button>
         ))}
       </div>
 
-      {isError && (
+      {(isError || erreurLocale) && (
         <Alerte variante="destructif">
-          <p className="text-sm">{(error as Error)?.message ?? 'Erreur lors du paiement'}</p>
+          <p className="text-sm">{erreurLocale ?? (error as Error)?.message ?? 'Erreur lors de la réservation'}</p>
         </Alerte>
       )}
 
       <button
-        onClick={confirmerPaiement}
-        disabled={!passerelleSelectionnee || isPending}
+        onClick={confirmerReservation}
+        disabled={!passerelleId || isPending}
         className="w-full inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       >
         {isPending ? (
-          <><Loader2 className="h-4 w-4 animate-spin" /> Traitement du paiement...</>
+          <><Loader2 className="h-4 w-4 animate-spin" /> Réservation en cours...</>
+        ) : passerelleId === 'especes' ? (
+          <><Banknote className="h-4 w-4" /> Confirmer le rendez-vous (paiement sur place)</>
         ) : (
-          <><Shield className="h-4 w-4" /> Payer {prixService} € en toute sécurité</>
+          <><Shield className="h-4 w-4" /> Confirmer et payer {montantAffiche.toLocaleString('fr-FR')} FCFA</>
         )}
       </button>
 
       <p className="text-xs text-center text-muted-foreground">
-        🔒 Paiement sécurisé — Données chiffrées — Annulation gratuite jusqu&apos;à 24h avant
+        🔒 Annulation gratuite jusqu&apos;à 24h avant le rendez-vous
       </p>
     </div>
   );

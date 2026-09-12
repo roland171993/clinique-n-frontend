@@ -2,11 +2,15 @@
 // Utilitaires de gestion des jetons JWT (côté client)
 // ============================================================
 
-/** Structure du payload d'un jeton JWT */
+/**
+ * Structure du payload d'un jeton JWT
+ * ⚠️ Reflète `JWTHandler.create_access_token` (backend Python) : le
+ * payload contient `roles` (tableau), pas un `role` singulier.
+ */
 interface PayloadJeton {
   sub: string;      // Identifiant utilisateur
   email: string;
-  role: string;
+  roles: string[];
   exp: number;      // Timestamp d'expiration Unix
   iat: number;      // Timestamp d'émission Unix
 }
@@ -45,9 +49,10 @@ export function tempsAvantExpiration(jeton: string): number {
 }
 
 /**
- * Extraire le rôle de l'utilisateur depuis un jeton JWT
+ * Extraire les rôles de l'utilisateur depuis un jeton JWT
+ * (un utilisateur peut avoir plusieurs rôles)
  */
-export function extraireRoleJeton(jeton: string): string | null {
+export function extraireRolesJeton(jeton: string): string[] {
   const payload = decoderJeton(jeton);
-  return payload?.role ?? null;
+  return payload?.roles ?? [];
 }

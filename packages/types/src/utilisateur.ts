@@ -2,23 +2,35 @@
 // Types liés aux utilisateurs et à l'authentification
 // ============================================================
 
-/** Rôles disponibles dans le système RBAC */
-export type RoleUtilisateur = 'admin' | 'medecin' | 'patient' | 'clinique';
+/**
+ * Rôles disponibles dans le système RBAC.
+ * ⚠️ Ces slugs doivent correspondre exactement aux valeurs vérifiées par le
+ * backend (`require_role(...)` dans `app/core/auth/dependencies.py` et ses
+ * usages sous `app/modules/**`), pas à une traduction française : le rôle
+ * est décodé du JWT et comparé littéralement côté backend.
+ */
+export type RoleUtilisateur = 'admin' | 'super-admin' | 'doctor' | 'patient' | 'receptionist';
 
 /** Statut du compte utilisateur */
 export type StatutCompte = 'actif' | 'suspendu' | 'en_attente';
 
-/** Utilisateur authentifié (payload JWT décodé) */
+/**
+ * Utilisateur authentifié — reflète fidèlement `UserResponse` du backend
+ * Python (retourné par `POST /auth/connexion` et `GET /auth/moi`).
+ * ⚠️ Le backend n'envoie pas de champ `prenom` séparé : `nom` est le nom
+ * complet. Un utilisateur peut avoir plusieurs rôles (`roles`, tableau).
+ */
 export interface UtilisateurAuthentifie {
   id: number;
-  email: string;
   nom: string;
-  prenom: string;
-  role: RoleUtilisateur;
-  photo_profil?: string;
-  est_verifie: boolean;
-  a2f_active: boolean;
-  statut: StatutCompte;
+  courriel: string;
+  nom_utilisateur: string | null;
+  telephone: string | null;
+  est_actif: boolean;
+  courriel_verifie_le: string | null;
+  totp_actif: boolean;
+  roles: RoleUtilisateur[];
+  created_at: string;
 }
 
 /** Données de connexion */
@@ -36,15 +48,12 @@ export interface JetonsAuthentification {
   type_jeton: 'Bearer';
 }
 
-/** Profil complet de l'utilisateur */
-export interface ProfilUtilisateur extends UtilisateurAuthentifie {
-  telephone?: string;
-  date_naissance?: string;
-  genre?: 'masculin' | 'feminin' | 'autre';
-  adresse?: AdresseUtilisateur;
-  date_creation: string;
-  derniere_connexion?: string;
-}
+/**
+ * Profil complet de l'utilisateur — réponse de `GET/PATCH /auth/moi`.
+ * À ce jour, le backend renvoie exactement `UserResponse` (identique à
+ * `UtilisateurAuthentifie`) sur cet endpoint, sans champs additionnels.
+ */
+export type ProfilUtilisateur = UtilisateurAuthentifie;
 
 /** Adresse postale */
 export interface AdresseUtilisateur {
@@ -56,10 +65,27 @@ export interface AdresseUtilisateur {
   est_principale: boolean;
 }
 
+/**
+ * Fiche patient telle qu'affichée par le module Patients de l'admin
+ * (`GET /patients`). ⚠️ Distinct de `ProfilUtilisateur` : c'est une
+ * ressource différente du backend (module Patients, pas module Auth) —
+ * ne pas la confondre avec l'utilisateur authentifié.
+ */
+export interface FichePatient {
+  id: number;
+  prenom: string;
+  nom: string;
+  email: string;
+  telephone?: string;
+  statut: StatutCompte;
+  date_creation: string;
+}
+
 /** Permissions par rôle (RBAC) */
 export const PERMISSIONS_PAR_ROLE: Record<RoleUtilisateur, string[]> = {
   admin: ['tout'],
-  medecin: [
+  'super-admin': ['tout'],
+  doctor: [
     'rendez_vous:lire', 'rendez_vous:modifier',
     'consultation:creer', 'consultation:lire',
     'patient:lire', 'facturation:lire', 'commission:lire',
@@ -68,7 +94,7 @@ export const PERMISSIONS_PAR_ROLE: Record<RoleUtilisateur, string[]> = {
     'rendez_vous:creer', 'rendez_vous:lire', 'rendez_vous:annuler',
     'consultation:lire_propre', 'facture:lire_propre', 'portefeuille:lire',
   ],
-  clinique: [
+  receptionist: [
     'medecin:lire', 'rendez_vous:lire',
     'facturation:lire', 'commission:lire', 'service:gerer',
   ],

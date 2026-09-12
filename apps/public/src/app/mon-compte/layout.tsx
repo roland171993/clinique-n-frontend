@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { auth } from '@/auth';
 
 export const metadata: Metadata = { title: 'Mon Compte | Clinique N' };
 
@@ -12,7 +13,23 @@ const liensCompte = [
   { href: '/mon-compte/parametres', libelle: '⚙️ Paramètres' },
 ];
 
-export default function LayoutMonCompte({ children }: { children: React.ReactNode }) {
+/** Initiales à partir du nom complet renvoyé par le backend (`nom`, pas de `prenom` séparé). */
+function initiales(nomComplet: string | undefined): string {
+  if (!nomComplet) return '?';
+  const parties = nomComplet.trim().split(/\s+/);
+  return parties.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '?';
+}
+
+export default async function LayoutMonCompte({ children }: { children: React.ReactNode }) {
+  const session = await auth();
+  // session.utilisateur.{prenom,nom} sont dérivés côté auth.ts en scindant le
+  // champ "nom" complet du backend (ex: "Pierre Bernard" → prenom="Pierre", nom="Bernard").
+  // On les recompose ici pour afficher le nom complet plutôt que le seul nom de famille.
+  const nomComplet = [session?.utilisateur?.prenom, session?.utilisateur?.nom]
+    .filter(Boolean)
+    .join(' ') || 'Mon compte';
+  const estVerifie = !!session?.utilisateur;
+
   return (
     <div className="min-h-screen bg-background">
       {/* En-tête espace patient */}
@@ -20,11 +37,13 @@ export default function LayoutMonCompte({ children }: { children: React.ReactNod
         <div className="container flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
-              JD
+              {initiales(nomComplet)}
             </div>
             <div>
-              <p className="text-sm font-semibold">Jean Dupont</p>
-              <p className="text-xs text-muted-foreground">Patient · Compte vérifié</p>
+              <p className="text-sm font-semibold">{nomComplet}</p>
+              <p className="text-xs text-muted-foreground">
+                Patient {estVerifie ? '· Compte vérifié' : ''}
+              </p>
             </div>
           </div>
           <Link href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">

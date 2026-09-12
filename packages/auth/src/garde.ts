@@ -27,7 +27,7 @@ export function creerGarde(config: ConfigurationGarde = {}) {
     /**
      * Vérifier si l'accès à la route est autorisé
      */
-    verifierAcces(utilisateur: { role: RoleUtilisateur } | null): ResultatGarde {
+    verifierAcces(utilisateur: { roles: RoleUtilisateur[] } | null): ResultatGarde {
       // Cas 1 : Utilisateur non connecté
       if (!utilisateur) {
         return {
@@ -37,8 +37,8 @@ export function creerGarde(config: ConfigurationGarde = {}) {
         };
       }
 
-      // Cas 2 : Rôle insuffisant
-      if (config.rolesRequis && !config.rolesRequis.includes(utilisateur.role)) {
+      // Cas 2 : Rôle insuffisant (aucun des rôles de l'utilisateur n'est autorisé)
+      if (config.rolesRequis && !utilisateur.roles.some((r) => config.rolesRequis!.includes(r))) {
         return {
           autorise: false,
           raisonRefus: `Accès refusé. Rôles autorisés : ${config.rolesRequis.join(', ')}.`,

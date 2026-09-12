@@ -97,19 +97,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.role = user.role; token.jetonAcces = user.jetonAcces;
         token.jetonRafraichissement = user.jetonRafraichissement;
+        token.name = `${user.prenom} ${user.nom}`.trim();
+        token.email = user.email;
         token.expireA = Date.now() + 30 * 60 * 1000;
       }
       if (Date.now() < token.expireA - 5 * 60 * 1000) return token;
       try {
         const nj = await serviceAuth.rafraichirJeton(token.jetonRafraichissement);
-        return { ...token, jetonAcces: nj.jeton_acces, jetonRafraichissement: nj.jeton_rafraichissement, expireA: Date.now() + 30 * 60 * 1000 };
+        return { ...token, jetonAcces: nj.access_token, jetonRafraichissement: nj.refresh_token, expireA: Date.now() + 30 * 60 * 1000 };
       } catch { return { ...token, erreur: 'JetonExpire' as const }; }
     },
     async session({ session, token }) {
+      const partiesNom = (token.name ?? '').split(' ');
       session.utilisateur = {
         id: Number(token.sub), email: token.email ?? '',
-        nom: (token.name ?? '').split(' ')[0] ?? '',
-        prenom: (token.name ?? '').split(' ')[1] ?? '',
+        prenom: partiesNom[0] ?? '',
+        nom: partiesNom.slice(1).join(' ') || partiesNom[0] || '',
         role: token.role, jetonAcces: token.jetonAcces,
         jetonRafraichissement: token.jetonRafraichissement,
       };

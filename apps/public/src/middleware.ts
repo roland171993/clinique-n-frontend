@@ -16,7 +16,11 @@ export function middleware(requete: NextRequest) {
     return NextResponse.next();
   }
 
-  const jetonSession = requete.cookies.get('next-auth.session-token')?.value
+  // NextAuth v5 (Auth.js) utilise le préfixe de cookie "authjs" par défaut,
+  // et non plus "next-auth" (v4). On vérifie les deux pour être robuste.
+  const jetonSession = requete.cookies.get('authjs.session-token')?.value
+    ?? requete.cookies.get('__Secure-authjs.session-token')?.value
+    ?? requete.cookies.get('next-auth.session-token')?.value
     ?? requete.cookies.get('__Secure-next-auth.session-token')?.value;
 
   if (ROUTES_PROTEGEES.some((r) => pathname.startsWith(r)) && !jetonSession) {
