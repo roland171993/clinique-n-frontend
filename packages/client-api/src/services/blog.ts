@@ -20,6 +20,7 @@ export interface ArticleBlog {
   author_name: string | null;
   category_name: string | null;
   miniature: string | null;
+  est_publie: boolean;
   publie_le: string | null;
   vues: number;
   created_at: string;

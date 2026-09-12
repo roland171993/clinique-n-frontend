@@ -81,8 +81,8 @@ export function ListeArticles() {
                   <CelluleTableau className="text-sm">{article.author_name ?? '—'}</CelluleTableau>
                   <CelluleTableau className="text-sm">{article.vues}</CelluleTableau>
                   <CelluleTableau>
-                    <Badge variante={article.publie_le ? 'succes' : 'destructif'}>
-                      {article.publie_le ? 'Publié' : 'Brouillon'}
+                    <Badge variante={article.est_publie ? 'succes' : 'destructif'}>
+                      {article.est_publie ? 'Publié' : 'Brouillon'}
                     </Badge>
                   </CelluleTableau>
                   <CelluleTableau>
@@ -98,13 +98,13 @@ export function ListeArticles() {
                       <Bouton
                         variante="fantome"
                         taille="icone"
-                        title={article.publie_le ? 'Dépublier' : 'Publier'}
+                        title={article.est_publie ? 'Dépublier' : 'Publier'}
                         disabled={majEnCours}
                         onClick={() =>
-                          mettreAJour({ id: article.id, corps: { est_publie: !article.publie_le } })
+                          mettreAJour({ id: article.id, corps: { est_publie: !article.est_publie } })
                         }
                       >
-                        {article.publie_le ? (
+                        {article.est_publie ? (
                           <EyeOff className="h-4 w-4 text-muted-foreground" />
                         ) : (
                           <Eye className="h-4 w-4 text-green-600" />
