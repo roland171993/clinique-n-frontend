@@ -25,7 +25,7 @@ export function useListeCliniques(parametres: ParametresListeCliniques) {
 
   return useQuery({
     queryKey: CLES_CACHE_CLINIQUES.liste(parametres),
-    queryFn: () => serviceCliniques.listerCliniques(parametres),
+    queryFn: () => serviceCliniques.listerCliniquesAdmin(parametres),
     staleTime: 1000 * 60 * 2,
   });
 }

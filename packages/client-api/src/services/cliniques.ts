@@ -71,6 +71,14 @@ export function creerServiceCliniques(client: ClientApi) {
       client.obtenir<ReponsePagee<Clinique>>('/cliniques', { search: requete }),
 
     // ── Admin ──────────────────────────────────────────────────────────────
+    // GET /admin/cliniques (distinct du listing public GET /cliniques) : inclut
+    // les cliniques désactivées, sinon elles deviennent invisibles/impossibles
+    // à réactiver une fois basculées inactives depuis l'admin.
+    listerCliniquesAdmin: (p: ParametresListeCliniques) =>
+      client.obtenir<ReponsePagee<Clinique>>(
+        '/admin/cliniques',
+        p as Record<string, string | number | boolean | undefined | null>,
+      ),
     creerClinique: (corps: CorpsCreationClinique) =>
       client.creer<Clinique>('/admin/cliniques', corps),
     mettreAJourClinique: (id: number, corps: CorpsMiseAJourClinique) =>
