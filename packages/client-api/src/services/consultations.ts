@@ -48,6 +48,9 @@ export function creerServiceConsultations(client: ClientApi) {
     // de toutes les ordonnances du patient, tous consultations confondues.
     obtenirMesOrdonnancesPatient: () => client.obtenir<Ordonnance[]>('/mes-ordonnances'),
     obtenirConsultation: (id: number) => client.obtenir<Consultation>(`/consultations/${id}`),
+    mettreAJourConsultation: (id: number, donnees: {
+      date_suivi?: string; notes_suivi?: string; statut?: 'open' | 'closed';
+    }) => client.remplacer<Consultation>(`/consultations/${id}`, donnees),
     obtenirRapportMedical: (idConsultation: number) =>
       client.obtenir<RapportMedical>(`/consultations/${idConsultation}/rapport-medical`),
     enregistrerRapportMedical: (idConsultation: number, donnees: UpsertRapportMedicalDto) =>

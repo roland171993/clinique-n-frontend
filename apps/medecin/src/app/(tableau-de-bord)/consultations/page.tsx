@@ -1,6 +1,6 @@
 'use client';
 import { useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useConsultationsMedecin } from '@/hooks/use-consultations';
 import {
   Chargement, Carte, ContenuCarte, EnteteCarte, TitreCarte, Bouton, Alerte,
@@ -15,6 +15,7 @@ const LIBELLES_STATUT: Record<string, string> = {
 
 function PageConsultationsContenu() {
   const params = useSearchParams();
+  const router = useRouter();
   const patientPreselectionne = params.get('patient');
   const [afficherFormulaire, setAfficherFormulaire] = useState(false);
   const { data, isLoading, isError } = useConsultationsMedecin({ page: 1, taille_page: 20 });
@@ -69,7 +70,11 @@ function PageConsultationsContenu() {
               {consultations?.map((consultation) => (
                 <div
                   key={consultation.id}
-                  className="flex items-center justify-between p-4 rounded-lg border hover:bg-accent/50 transition-colors"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => router.push(`/consultations/${consultation.id}`)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/consultations/${consultation.id}`); }}
+                  className="flex items-center justify-between p-4 rounded-lg border hover:bg-accent/50 transition-colors cursor-pointer"
                 >
                   <div>
                     <p className="text-sm font-medium">Consultation #{consultation.id}</p>

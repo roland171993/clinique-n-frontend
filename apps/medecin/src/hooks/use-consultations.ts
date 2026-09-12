@@ -66,3 +66,58 @@ export function useCréerConsultation() {
     },
   });
 }
+
+/** Hook — Détail d'une consultation (encounter + rapport médical + ordonnances) */
+export function useConsultation(id: number) {
+  const service = creerServiceConsultations(creerClientApiClient());
+  return useQuery({
+    queryKey: CLES_CACHE_CONSULTATIONS.detail(id),
+    queryFn: () => service.obtenirConsultation(id),
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useRapportMedical(idConsultation: number) {
+  const service = creerServiceConsultations(creerClientApiClient());
+  return useQuery({
+    queryKey: CLES_CACHE_CONSULTATIONS.rapport(idConsultation),
+    queryFn: () => service.obtenirRapportMedical(idConsultation),
+    staleTime: 1000 * 60,
+    retry: false,
+  });
+}
+
+export function useOrdonnances(idConsultation: number) {
+  const service = creerServiceConsultations(creerClientApiClient());
+  return useQuery({
+    queryKey: [...CLES_CACHE_CONSULTATIONS.detail(idConsultation), 'ordonnances'] as const,
+    queryFn: () => service.obtenirOrdonnances(idConsultation),
+    staleTime: 1000 * 30,
+  });
+}
+
+export function useCreerOrdonnance(idConsultation: number) {
+  const clientCache = useQueryClient();
+  const service = creerServiceConsultations(creerClientApiClient());
+  return useMutation({
+    mutationFn: (donnees: {
+      nom_medicament: string; posologie?: string; frequence?: string;
+      duree_jours?: number; instructions?: string;
+    }) => service.creerOrdonnance(idConsultation, donnees),
+    onSuccess: () => {
+      void clientCache.invalidateQueries({ queryKey: CLES_CACHE_CONSULTATIONS.tous });
+    },
+  });
+}
+
+export function useMettreAJourConsultation(idConsultation: number) {
+  const clientCache = useQueryClient();
+  const service = creerServiceConsultations(creerClientApiClient());
+  return useMutation({
+    mutationFn: (donnees: { notes_suivi?: string; statut?: 'open' | 'closed' }) =>
+      service.mettreAJourConsultation(idConsultation, donnees),
+    onSuccess: () => {
+      void clientCache.invalidateQueries({ queryKey: CLES_CACHE_CONSULTATIONS.tous });
+    },
+  });
+}

@@ -1,8 +1,8 @@
 'use client';
 // Carte d'un rendez-vous dans l'agenda du médecin
 import { Bouton, Badge } from '@clinique-n/ui';
-import { CheckCircle, ClipboardList, Clock } from 'lucide-react';
-import { useConfirmerRendezVous, useTerminerRendezVous } from '@/hooks/use-agenda';
+import { CheckCircle, ClipboardList, Clock, UserX } from 'lucide-react';
+import { useConfirmerRendezVous, useTerminerRendezVous, useMarquerAbsent } from '@/hooks/use-agenda';
 import type { RendezVous, StatutRendezVous } from '@clinique-n/types';
 
 const CONFIG_STATUT_DEFAUT = { libelle: 'Inconnu', variante: 'defaut' as const };
@@ -30,6 +30,7 @@ interface PropsCarteRendezVous {
 export function CarteRendezVous({ rdv, nomPatient, nomService, onOuvrirConsultation }: PropsCarteRendezVous) {
   const { mutate: confirmer, isPending: confirmationEnCours } = useConfirmerRendezVous();
   const { mutate: terminer, isPending: terminaisonEnCours } = useTerminerRendezVous();
+  const { mutate: marquerAbsent, isPending: marquageAbsentEnCours } = useMarquerAbsent();
 
   // programme_le est l'heure de début ; l'API ne renvoie pas de date_fin, on la calcule via duree_minutes.
   const dateDebut = new Date(rdv.programme_le);
@@ -96,6 +97,14 @@ export function CarteRendezVous({ rdv, nomPatient, nomService, onOuvrirConsultat
                 onClick={() => terminer(rdv.id)}
               >
                 <CheckCircle className="h-3.5 w-3.5" /> Terminer
+              </Bouton>
+              <Bouton
+                taille="petit" variante="destructif"
+                disabled={marquageAbsentEnCours}
+                onClick={() => marquerAbsent(rdv.id)}
+                title="Marquer le patient absent"
+              >
+                <UserX className="h-3.5 w-3.5" />
               </Bouton>
             </>
           )}

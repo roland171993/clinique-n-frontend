@@ -55,3 +55,16 @@ export function useTerminerRendezVous() {
     },
   });
 }
+
+/** Hook — Marquer un patient absent (no-show) */
+export function useMarquerAbsent() {
+  const clientCache = useQueryClient();
+  const serviceRendezVous = creerServiceRendezVous(creerClientApiClient());
+
+  return useMutation({
+    mutationFn: (identifiant: number) => serviceRendezVous.marquerAbsent(identifiant),
+    onSuccess: () => {
+      void clientCache.invalidateQueries({ queryKey: CLES_CACHE_AGENDA.tous });
+    },
+  });
+}
