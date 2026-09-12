@@ -173,6 +173,13 @@ export interface Facture {
 /** Statut d'une facture — valeurs réelles renvoyées par le backend (anglais). */
 export type StatutFacture = 'draft' | 'issued' | 'paid' | 'cancelled';
 
+/** Statistiques de facturation — reflète BillingStatsSchema (GET /admin/facturation/statistiques). */
+export interface StatistiquesFacturation {
+  total_paid: number;
+  total_issued: number;
+  counts_by_status: Record<string, number>;
+}
+
 /** Ligne de facturation — reflète BillingItemSchema. */
 export interface LigneFacture {
   id: number;

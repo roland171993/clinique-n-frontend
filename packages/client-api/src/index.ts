@@ -22,7 +22,26 @@ export { creerServiceFactures } from './services/factures';
 export { creerServicePortefeuille } from './services/portefeuille';
 export type { Portefeuille, TransactionPortefeuille } from './services/portefeuille';
 export { creerServiceBlog } from './services/blog';
-export type { CategorieBlog, ArticleBlog, ArticleBlogDetail } from './services/blog';
+export type { CategorieBlog, ArticleBlog, ArticleBlogDetail, CorpsArticleBlog } from './services/blog';
 export { creerServiceFaq } from './services/faq';
-export type { QuestionFrequente } from './services/faq';
+export type { QuestionFrequente, CorpsFaq } from './services/faq';
+export { creerServicePromotions } from './services/promotions';
+export type { Promotion, CorpsPromotion } from './services/promotions';
 export { creerServiceReferentiel } from './services/referentiel';
+export { creerServiceLangues } from './services/langues';
+export { creerServiceDevises } from './services/devises';
+export { creerServiceTaxes } from './services/taxes';
+export { creerServiceParametres } from './services/parametres';
+export { creerServiceProduits } from './services/produits';
+export type {
+  ProduitListe,
+  ProduitDetail,
+  CategorieProduit,
+  ImageProduit,
+  Panier,
+  ArticlePanier,
+  ParametresListeProduits,
+  CorpsCreationProduit,
+  CorpsMiseAJourProduit,
+  CorpsCreationCategorieProduit,
+} from './services/produits';

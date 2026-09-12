@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, Calendar, Stethoscope,
-  Building2, Receipt, Settings, Activity,
+  Building2, Receipt, Settings, Activity, Newspaper, HelpCircle, Tag, ShoppingBag,
 } from 'lucide-react';
 import { cn } from '@clinique-n/ui';
 
@@ -14,8 +14,12 @@ const elementsNavigation = [
   { libelle: 'Patients', href: '/tableau-de-bord/patients', icone: Users },
   { libelle: 'Médecins', href: '/tableau-de-bord/medecins', icone: Stethoscope },
   { libelle: 'Cliniques', href: '/tableau-de-bord/cliniques', icone: Building2 },
+  { libelle: 'Produits', href: '/tableau-de-bord/produits', icone: ShoppingBag },
   { libelle: 'Rendez-vous', href: '/tableau-de-bord/rendez-vous', icone: Calendar },
   { libelle: 'Facturation', href: '/tableau-de-bord/facturation', icone: Receipt },
+  { libelle: 'Blog', href: '/tableau-de-bord/blog', icone: Newspaper },
+  { libelle: 'FAQ', href: '/tableau-de-bord/faq', icone: HelpCircle },
+  { libelle: 'Promotions', href: '/tableau-de-bord/promotions', icone: Tag },
   { libelle: 'Paramètres', href: '/tableau-de-bord/parametres', icone: Settings },
 ];
 

@@ -38,12 +38,38 @@ interface ParametresListeArticles {
   search?: string;
 }
 
+/** Corps pour créer/modifier un article (POST/PUT /admin/blog/posts). */
+export interface CorpsArticleBlog {
+  titre?: string;
+  identifiant_url?: string;
+  extrait?: string | null;
+  contenu?: string;
+  id_categorie?: number | null;
+  miniature?: string | null;
+  est_publie?: boolean;
+}
+
 export function creerServiceBlog(client: ClientApi) {
   return {
     listerCategories: () => client.obtenir<CategorieBlog[]>('/blog/categories'),
     listerArticles: (p: ParametresListeArticles) =>
-      client.obtenir<ReponsePagee<ArticleBlog>>('/blog/posts', p),
+      client.obtenir<ReponsePagee<ArticleBlog>>(
+        '/blog/posts',
+        p as Record<string, string | number | boolean | undefined | null>,
+      ),
     obtenirArticle: (identifiantUrl: string) =>
       client.obtenir<ArticleBlogDetail>(`/blog/posts/${identifiantUrl}`),
+
+    // ── Admin ──────────────────────────────────────────────────────────────
+    listerTousArticles: (p: { page?: number; per_page?: number }) =>
+      client.obtenir<ReponsePagee<ArticleBlog>>(
+        '/admin/blog/posts',
+        p as Record<string, string | number | boolean | undefined | null>,
+      ),
+    creerArticle: (corps: CorpsArticleBlog) =>
+      client.creer<ArticleBlogDetail>('/admin/blog/posts', corps),
+    mettreAJourArticle: (id: number, corps: CorpsArticleBlog) =>
+      client.remplacer<ArticleBlogDetail>(`/admin/blog/posts/${id}`, corps),
+    supprimerArticle: (id: number) => client.supprimer<void>(`/admin/blog/posts/${id}`),
   };
 }

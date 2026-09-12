@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OngletsParametres } from '@/composants/parametres/onglets-parametres';
 
 export const metadata: Metadata = { title: 'Paramètres | Clinique N Admin' };
 
@@ -9,9 +10,7 @@ export default function PageParametres() {
         <h1 className="text-2xl font-bold tracking-tight">Paramètres</h1>
         <p className="text-muted-foreground">Configuration générale de la plateforme</p>
       </div>
-      <div className="rounded-xl border bg-card p-6 text-center text-muted-foreground h-64 flex items-center justify-center">
-        ⚙️ Paramètres système (Sprint 5)
-      </div>
+      <OngletsParametres />
     </div>
   );
 }

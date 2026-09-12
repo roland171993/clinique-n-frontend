@@ -28,23 +28,89 @@ export interface Ville {
   longitude?: number;
 }
 
-/** Langue supportée */
+/**
+ * Langue supportée — reflète LanguageSchema
+ * (python-api/app/modules/langue/api/schemas.py).
+ */
 export interface Langue {
   id: number;
-  code: string;      // ex: 'fr', 'en', 'ar'
   nom: string;
-  direction: 'ltr' | 'rtl';
+  code: string;      // ex: 'fr', 'en', 'ar'
+  nom_natif: string | null;
+  drapeau: string | null;
   est_defaut: boolean;
-  est_active: boolean;
+  sens_ecriture: 'ltr' | 'rtl';
 }
 
-/** Devise */
+/** Corps de création/mise à jour d'une langue (admin). */
+export interface CorpsLangue {
+  nom: string;
+  code: string;
+  nom_natif?: string | null;
+  drapeau?: string | null;
+  est_defaut?: boolean;
+  est_actif?: boolean;
+  sens_ecriture?: 'ltr' | 'rtl';
+}
+
+/**
+ * Devise — reflète CurrencySchema
+ * (python-api/app/modules/devise/api/schemas.py).
+ */
 export interface Devise {
   id: number;
-  code: string;      // ex: 'EUR', 'USD', 'XOF'
-  symbole: string;   // ex: '€', '$', 'CFA'
-  position: 'avant' | 'apres';
+  nom: string;
+  code: string;      // ex: 'EUR', 'USD', 'XAF'
+  symbole: string;   // ex: '€', '$', 'FCFA'
+  taux_change: string;
   est_defaut: boolean;
+}
+
+/** Corps de création/mise à jour d'une devise (admin). */
+export interface CorpsDevise {
+  nom: string;
+  code: string;
+  symbole: string;
+  taux_change?: string | number;
+  est_defaut?: boolean;
+  est_actif?: boolean;
+}
+
+/**
+ * Taxe — reflète TaxSchema (python-api/app/modules/taxe/api/schemas.py).
+ */
+export interface Taxe {
+  id: number;
+  nom: string;
+  tarif: string;
+  type: string;
+  id_pays: number | null;
+  est_defaut: boolean;
+  est_actif: boolean;
+  created_at: string;
+}
+
+/** Corps de création/mise à jour d'une taxe (admin). */
+export interface CorpsTaxe {
+  nom: string;
+  tarif: string | number;
+  type?: string;
+  id_pays?: number | null;
+  est_defaut?: boolean;
+  est_actif?: boolean;
+}
+
+/**
+ * Paramètre système générique — reflète SettingSchema
+ * (python-api/app/modules/constante/api/schemas.py).
+ */
+export interface ParametreSysteme {
+  id: number;
+  cle: string;
+  valeur: unknown;
+  type: 'text' | 'number' | 'boolean' | 'json';
+  groupe: string | null;
+  est_public: boolean;
 }
 
 /** Article de blog */
