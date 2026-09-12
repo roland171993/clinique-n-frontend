@@ -133,6 +133,12 @@ export function creerClientApi(config: ConfigurationClientApi) {
 
     supprimer: <T>(chemin: string) =>
       executerRequete<T>(chemin, { method: 'DELETE' }),
+
+    // Certains endpoints DELETE du backend exigent un corps JSON
+    // (ex. motif d'annulation) — FastAPI renvoie 422 "Field required"
+    // sur un DELETE sans corps si le schéma Pydantic l'attend.
+    supprimerAvecCorps: <T>(chemin: string, corps: unknown) =>
+      executerRequete<T>(chemin, { method: 'DELETE', corps }),
   };
 }
 

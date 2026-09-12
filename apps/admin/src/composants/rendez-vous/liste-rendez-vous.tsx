@@ -123,7 +123,16 @@ export function ListeRendezVous() {
                         variante="fantome"
                         taille="icone"
                         disabled={annulationEnCours}
-                        onClick={() => annuler({ id: rdv.id })}
+                        onClick={() => {
+                          const motif = window.prompt(
+                            "Motif de l'annulation (obligatoire, 5 caractères minimum) :",
+                          );
+                          if (motif && motif.trim().length >= 5) {
+                            annuler({ id: rdv.id, motif: motif.trim() });
+                          } else if (motif !== null) {
+                            window.alert('Le motif doit contenir au moins 5 caractères.');
+                          }
+                        }}
                         title="Annuler le rendez-vous"
                       >
                         <XCircle className="h-4 w-4 text-destructive" />

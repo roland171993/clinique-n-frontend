@@ -46,7 +46,7 @@ export function useAnnulerRendezVous() {
   const serviceRendezVous = creerServiceRendezVous(creerClientApiClient());
 
   return useMutation({
-    mutationFn: ({ id, motif }: { id: number; motif?: string }) =>
+    mutationFn: ({ id, motif }: { id: number; motif: string }) =>
       serviceRendezVous.annulerRendezVous(id, motif),
     onSuccess: () => {
       void clientCache.invalidateQueries({ queryKey: CLES_CACHE_RENDEZ_VOUS.tous });

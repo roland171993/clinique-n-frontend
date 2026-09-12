@@ -45,7 +45,7 @@ export function useAnnulerRendezVousPatient() {
   const serviceRdv = creerServiceRendezVous(creerClientApiPatient());
 
   return useMutation({
-    mutationFn: ({ id, motif }: { id: number; motif?: string }) =>
+    mutationFn: ({ id, motif }: { id: number; motif: string }) =>
       serviceRdv.annulerRendezVous(id, motif),
     onSuccess: () => {
       void clientCache.invalidateQueries({ queryKey: CLES_CACHE_RDV_PATIENT.tous });

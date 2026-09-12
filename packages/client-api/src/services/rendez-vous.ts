@@ -14,7 +14,9 @@ export function creerServiceRendezVous(client: ClientApi) {
     obtenirMesRendezVous: (p: ParametresPagination & { statut?: string }) =>
       client.obtenir<ReponsePagee<RendezVous>>('/rendez-vous', { ...p, statut: p.statut }),
     obtenirRendezVous: (id: number) => client.obtenir<RendezVous>(`/rendez-vous/${id}`),
-    annulerRendezVous: (id: number, _motif?: string) => client.supprimer<RendezVous>(`/rendez-vous/${id}`),
+    // Le backend exige un motif (5 à 500 caractères) dans le corps de la requête DELETE.
+    annulerRendezVous: (id: number, motif: string) =>
+      client.supprimerAvecCorps<RendezVous>(`/rendez-vous/${id}`, { motif }),
     // Ces 3 actions sont réservées au médecin côté backend (préfixe /medecin).
     confirmerRendezVous: (id: number) => client.modifier<RendezVous>(`/medecin/rendez-vous/${id}/confirmer`, {}),
     terminerRendezVous: (id: number) => client.modifier<RendezVous>(`/medecin/rendez-vous/${id}/terminer`, {}),

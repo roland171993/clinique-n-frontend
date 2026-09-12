@@ -1,7 +1,10 @@
 'use client';
 import { useState } from 'react';
 import { usesMesRendezVous, useAnnulerRendezVousPatient } from '@/hooks/use-rendez-vous-patient';
-import { Chargement, Alerte, Badge, Pagination, Bouton } from '@clinique-n/ui';
+import {
+  Chargement, Alerte, Badge, Pagination, Bouton,
+  Dialogue, DialogueContenu, DialogueTitre, DialogueDescription, DialoguePied,
+} from '@clinique-n/ui';
 import { Calendar, XCircle } from 'lucide-react';
 import type { StatutRendezVous } from '@clinique-n/types';
 
@@ -16,8 +19,18 @@ const libellesStatuts: Record<StatutRendezVous, string> = {
 export function ListeRendezVousPatient() {
   const [page, setPage] = useState(1);
   const [statut, setStatut] = useState<string | undefined>();
+  const [rdvAAnnulerId, setRdvAAnnulerId] = useState<number | null>(null);
+  const [motifAnnulation, setMotifAnnulation] = useState('');
   const { data, isLoading, isError } = usesMesRendezVous({ page, taille_page: 10, statut });
   const { mutate: annuler, isPending } = useAnnulerRendezVousPatient();
+
+  const confirmerAnnulation = () => {
+    if (rdvAAnnulerId === null || motifAnnulation.trim().length < 5) return;
+    annuler(
+      { id: rdvAAnnulerId, motif: motifAnnulation.trim() },
+      { onSuccess: () => { setRdvAAnnulerId(null); setMotifAnnulation(''); } },
+    );
+  };
 
   if (isLoading) return <Chargement texte="Chargement de vos rendez-vous..." />;
   if (isError) return <Alerte variante="destructif"><p>Impossible de charger vos rendez-vous.</p></Alerte>;
@@ -87,7 +100,7 @@ export function ListeRendezVousPatient() {
                     variante="fantome"
                     taille="icone"
                     disabled={isPending}
-                    onClick={() => annuler({ id: rdv.id })}
+                    onClick={() => { setRdvAAnnulerId(rdv.id); setMotifAnnulation(''); }}
                     title="Annuler ce rendez-vous"
                   >
                     <XCircle className="h-4 w-4 text-destructive" />
@@ -104,6 +117,34 @@ export function ListeRendezVousPatient() {
           <Pagination pageActuelle={page} nombrePages={data.total_pages} onChangerPage={setPage} />
         </div>
       )}
+
+      <Dialogue open={rdvAAnnulerId !== null} onOpenChange={(ouvert: boolean) => { if (!ouvert) setRdvAAnnulerId(null); }}>
+        <DialogueContenu>
+          <DialogueTitre>Annuler le rendez-vous</DialogueTitre>
+          <DialogueDescription>
+            Merci d&apos;indiquer le motif de l&apos;annulation (5 caractères minimum).
+          </DialogueDescription>
+          <textarea
+            value={motifAnnulation}
+            onChange={(e) => setMotifAnnulation(e.target.value)}
+            placeholder="Ex : Empêchement de dernière minute"
+            rows={3}
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+          />
+          <DialoguePied>
+            <Bouton variante="secondaire" onClick={() => setRdvAAnnulerId(null)}>
+              Retour
+            </Bouton>
+            <Bouton
+              variante="destructif"
+              disabled={motifAnnulation.trim().length < 5 || isPending}
+              onClick={confirmerAnnulation}
+            >
+              Confirmer l&apos;annulation
+            </Bouton>
+          </DialoguePied>
+        </DialogueContenu>
+      </Dialogue>
     </div>
   );
 }
