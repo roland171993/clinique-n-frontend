@@ -50,10 +50,24 @@ const clientApiAuth = creerClientApi({
 });
 const serviceAuth = creerServiceAuthentification(clientApiAuth);
 
+// Les 3 apps (admin/médecin/public) tournent sur localhost avec des ports
+// différents mais partagent le même domaine "localhost" : les cookies ne
+// sont pas isolés par port, donc le nom de cookie next-auth par défaut
+// ("authjs.session-token") est identique pour les trois et la dernière
+// connexion écrase la session des autres apps dans le navigateur. On
+// préfixe chaque nom de cookie par l'app pour les isoler complètement.
+const cookiesSecurises = (process.env.AUTH_URL ?? '').startsWith('https://');
+const prefixeCookie = cookiesSecurises ? '__Secure-' : '';
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   secret: process.env.AUTH_SECRET!,
   trustHost: true,
   session: { strategy: 'jwt', maxAge: 7 * 24 * 60 * 60 },
+  cookies: {
+    sessionToken: { name: `${prefixeCookie}medecin-authjs.session-token` },
+    callbackUrl: { name: `${prefixeCookie}medecin-authjs.callback-url` },
+    csrfToken: { name: `${cookiesSecurises ? '__Host-' : ''}medecin-authjs.csrf-token` },
+  },
   pages: { signIn: '/connexion', error: '/connexion' },
 
   providers: [
